@@ -7,18 +7,18 @@
 
 template<const uint8_t BroadcastChannel,
 	const uint8_t PermanentChannel>
-class TemplateFixedChannelNoHop : public virtual IChannelHop
+class TemplateFixedChannelNoHop : public IChannelHop
 {
 public:
 	TemplateFixedChannelNoHop() : IChannelHop()
 	{}
 
-	const bool Setup(IChannelHop::IHopListener* listener, LinkClock* linkClock) final
+	bool Setup(IChannelHop::IHopListener* listener, LinkClock* linkClock) final
 	{
 		return listener != nullptr && linkClock != nullptr;
 	}
 
-	const uint8_t GetChannel() final
+	uint8_t GetChannel() const final
 	{
 		return PermanentChannel;
 	}
@@ -26,14 +26,14 @@ public:
 	void SetChannel(const uint8_t channel) final
 	{}
 
-	const uint32_t GetHopPeriod() final
+	uint32_t GetHopPeriod() const final
 	{
 		return IChannelHop::NOT_A_HOPPER;
 	}
 
-	const uint32_t GetHopIndex(const uint32_t timestamp)  final { return 0; }
+	uint32_t GetHopIndex(const uint32_t timestamp) const  final { return 0; }
 
-	const uint32_t GetTimedHopIndex() final { return 0; }
+	uint32_t GetTimedHopIndex() const final { return 0; }
 
 	void OnLinkStarted() final { }
 
@@ -45,7 +45,7 @@ public:
 /// </summary>
 /// <typeparam name="PermanentChannel">Single channel used for all purposes.</typeparam>
 template<const uint8_t PermanentChannel>
-class NoHopFixedChannel final : public virtual TemplateFixedChannelNoHop<PermanentChannel, PermanentChannel>
+class NoHopFixedChannel final : public TemplateFixedChannelNoHop<PermanentChannel, PermanentChannel>
 {
 public:
 	NoHopFixedChannel() : IChannelHop()

@@ -9,7 +9,7 @@
 /// Constructor timed dual slot duplex.
 /// </summary>
 /// <typeparam name="IsOddSlot">First or Second half of duplex.</typeparam>
-template<const bool IsOddSlot>
+template<bool IsOddSlot>
 class PreLinkDuplex
 {
 protected:
@@ -24,14 +24,14 @@ public:
 	}
 
 protected:
-	template<const bool IsOdd>
+	template<bool IsOdd>
 	static constexpr uint32_t GetPreLinkDuplexStart(const uint16_t duplexPeriodMicros)
 	{
 		return (((uint32_t)IsOdd) * 2 * duplexPeriodMicros)
 			+ (((uint32_t)!IsOdd) * duplexPeriodMicros);
 	}
 
-	template<const bool IsOdd>
+	template<bool IsOdd>
 	static constexpr uint32_t GetPreLinkDuplexEnd(const uint16_t duplexPeriodMicros)
 	{
 		return (((uint32_t)IsOdd) * 3 * duplexPeriodMicros)
@@ -49,7 +49,7 @@ public:
 	{}
 
 public:
-	const bool IsInRange(const uint32_t timestamp, const uint16_t duration) const
+	bool IsInRange(const uint32_t timestamp, const uint16_t duration) const
 	{
 		const uint32_t startRemainder = timestamp % PreLinkDuplexPeriodMicros;
 

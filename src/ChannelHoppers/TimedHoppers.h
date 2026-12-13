@@ -8,7 +8,7 @@
 
 template<const uint32_t HopPeriodMicros,
 	const uint16_t ForwardLookMicros = 10>
-class TimedChannelHopper final : private TS::Task, public virtual IChannelHop
+class TimedChannelHopper final : public virtual IChannelHop, public TS::Task
 {
 private:
 	enum class HopperStateEnum : uint8_t
@@ -63,9 +63,10 @@ public:
 	TimedChannelHopper(TS::Scheduler& scheduler)
 		: IChannelHop()
 		, TS::Task(TASK_IMMEDIATE, TASK_FOREVER, &scheduler, false)
-	{}
+	{
+	}
 
-	const bool Setup(IChannelHop::IHopListener* listener, LinkClock* linkClock) final
+	bool Setup(IChannelHop::IHopListener* listener, LinkClock* linkClock) final
 	{
 		Listener = listener;
 		SyncClock = linkClock;
@@ -74,29 +75,29 @@ public:
 	}
 
 	// General Channel Interfaces //
-	const uint8_t GetChannel() final
+	uint8_t GetChannel() const final
 	{
 		return FixedChannel;
 	}
 
-	virtual void SetChannel(const uint8_t channel) final
+	void SetChannel(const uint8_t channel) final
 	{
 		FixedChannel = channel;
 	}
 	////
 
 	// Hopper Interfaces //
-	const uint32_t GetHopPeriod() final
+	uint32_t GetHopPeriod() const final
 	{
 		return HopPeriodMicros;
 	}
 
-	const uint32_t GetHopIndex(const uint32_t timestamp) final
+	uint32_t GetHopIndex(const uint32_t timestamp) const final
 	{
 		return timestamp / HopPeriodMicros;
 	}
 
-	const uint32_t GetTimedHopIndex() final
+	uint32_t GetTimedHopIndex() const final
 	{
 		return LastHopIndex;
 	}
@@ -109,7 +110,7 @@ public:
 
 		// Run task to synchronize first hop.
 		HopperState = HopperStateEnum::StartHop;
-		TS::Task::enableDelayed(0); 
+		TS::Task::enableDelayed(0);
 		Listener->OnChannelHopTime();
 	}
 
@@ -162,7 +163,7 @@ private:
 	/// </summary>
 	/// <param name="hopIndex"></param>
 	/// <returns>True if it's time to hop.</returns>
-	const bool HopSync(const uint32_t rollingTimestamp)
+	bool HopSync(const uint32_t rollingTimestamp)
 	{
 		if (rollingTimestamp - LastTimestamp < ((uint32_t)INT32_MAX))
 		{
@@ -197,12 +198,12 @@ private:
 		}
 		else
 		{
-#if defined(DEBUG_LOLA)
-			Serial.print(F("Timestamp Rollback: "));
-			Serial.print(LastTimestamp);
-			Serial.print(F("->"));
-			Serial.println(rollingTimestamp);
-#endif
+//#if defined(DEBUG_LOLA)
+//			Serial.print(F("Timestamp Rollback: "));
+//			Serial.print(LastTimestamp);
+//			Serial.print(F("->"));
+//			Serial.println(rollingTimestamp);
+//#endif
 			// Out of clock sync, keep in spin lock.
 			TS::Task::delay(0);
 			return true;

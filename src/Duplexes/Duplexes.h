@@ -11,20 +11,20 @@
 /// </summary>
 /// <typeparam name="throttlePeriodMicros"></typeparam>
 template<const uint32_t throttlePeriodMicros = 1000>
-class FullDuplex : public virtual IDuplex
+class FullDuplex : public IDuplex
 {
 public:
-	virtual const bool IsInRange(const uint32_t timestamp, const uint16_t duration) final
+	bool IsInRange(const uint32_t timestamp, const uint16_t duration) const final
 	{
 		return true;
 	}
 
-	virtual const uint16_t GetRange() final
+	uint16_t GetRange() const final
 	{
 		return throttlePeriodMicros;
 	}
 
-	virtual const uint16_t GetPeriod() final
+	uint16_t GetPeriod() const final
 	{
 		return throttlePeriodMicros;
 	}
@@ -39,9 +39,9 @@ public:
 /// <typeparam name="IsOddSlot">First or Second half of duplex.</typeparam>
 /// <typeparam name="DeadZoneMicros"></typeparam>
 template<const uint16_t DuplexPeriodMicros,
-	const uint16_t SwitchOverMicros,
-	const bool IsOddSlot,
-	const uint16_t DeadZoneMicros = 0>
+	uint16_t SwitchOverMicros,
+	bool IsOddSlot,
+	uint16_t DeadZoneMicros = 0>
 class TemplateHalfDuplex : public IDuplex
 {
 private:
@@ -65,10 +65,11 @@ private:
 public:
 	TemplateHalfDuplex()
 		: IDuplex()
-	{}
+	{
+	}
 
 public:
-	virtual const bool IsInRange(const uint32_t timestamp, const uint16_t duration) final
+	bool IsInRange(const uint32_t timestamp, const uint16_t duration) const final
 	{
 		const uint_fast16_t startRemainder = timestamp % DuplexPeriodMicros;
 
@@ -77,12 +78,12 @@ public:
 			&& (duration <= (DuplexEnd - startRemainder));
 	}
 
-	virtual const uint16_t GetRange() final
+	uint16_t GetRange() const final
 	{
 		return (uint16_t)(DuplexEnd - DuplexStart);
 	}
 
-	virtual const uint16_t GetPeriod() final
+	uint16_t GetPeriod() const final
 	{
 		return DuplexPeriodMicros;
 	}
@@ -95,15 +96,16 @@ public:
 /// <typeparam name="DuplexPeriodMicros">[2;65535]</typeparam>
 /// <typeparam name="IsOddSlot">First or Second half of duplex.</typeparam>
 /// <typeparam name="DeadZoneMicros"></typeparam>
-template<const uint16_t DuplexPeriodMicros,
-	const bool IsOddSlot,
-	const uint16_t DeadZoneMicros = 0>
+template<uint16_t DuplexPeriodMicros,
+	bool IsOddSlot,
+	uint16_t DeadZoneMicros = 0>
 class HalfDuplex : public TemplateHalfDuplex<
 	DuplexPeriodMicros,
 	DuplexPeriodMicros / 2,
 	IsOddSlot,
 	DeadZoneMicros>
-{};
+{
+};
 
 /// <summary>
 /// Static asymmetric dual slot duplex.
@@ -115,15 +117,16 @@ class HalfDuplex : public TemplateHalfDuplex<
 /// <typeparam name="IsLongSlot"></typeparam>
 /// <typeparam name="DeadZoneMicros"></typeparam>
 template<const uint16_t DuplexPeriodMicros,
-	const uint8_t LongSlotRatio,
-	const bool IsLongSlot,
-	const uint16_t DeadZoneMicros = 0>
+	uint8_t LongSlotRatio,
+	bool IsLongSlot,
+	uint16_t DeadZoneMicros = 0>
 class HalfDuplexAsymmetric : public TemplateHalfDuplex<
 	DuplexPeriodMicros,
 	((uint32_t)LongSlotRatio* DuplexPeriodMicros) / UINT8_MAX,
 	IsLongSlot,
 	DeadZoneMicros>
-{};
+{
+};
 
 /// <summary>
 /// Time Division Duplex.
@@ -134,7 +137,7 @@ class HalfDuplexAsymmetric : public TemplateHalfDuplex<
 /// <typeparam name="DeadZoneMicros"></typeparam>
 template<const uint16_t DuplexPeriodMicros,
 	const uint16_t DeadZoneMicros = 0>
-class SlottedDuplex : public virtual IDuplex
+class SlottedDuplex : public IDuplex
 {
 private:
 	uint8_t Slots = 1;
@@ -142,9 +145,10 @@ private:
 
 public:
 	SlottedDuplex()
-	{}
+	{
+	}
 
-	const bool SetTotalSlots(const uint8_t slots)
+	bool SetTotalSlots(const uint8_t slots)
 	{
 		if (slots > 0)
 		{
@@ -160,7 +164,7 @@ public:
 		}
 	}
 
-	const bool SetSlot(const uint8_t slot)
+	bool SetSlot(const uint8_t slot)
 	{
 		if (slot < Slots)
 		{
@@ -174,8 +178,7 @@ public:
 		}
 	}
 
-public:
-	virtual const bool IsInRange(const uint32_t timestamp, uint16_t duration) final
+	bool IsInRange(const uint32_t timestamp, uint16_t duration) const final
 	{
 		const uint_fast16_t startRemainder = timestamp % DuplexPeriodMicros;
 		const uint_fast16_t endRemainder = (timestamp + duration) % DuplexPeriodMicros;
@@ -183,6 +186,16 @@ public:
 		return endRemainder >= startRemainder
 			&& startRemainder >= (Start + DeadZoneMicros)
 			&& endRemainder < (End - DeadZoneMicros);
+	}
+
+	uint16_t GetRange() const final
+	{
+		return DuplexPeriodMicros / Slots - (2 * DuplexPeriodMicros);
+	}
+
+	uint16_t GetPeriod() const final
+	{
+		return DuplexPeriodMicros;
 	}
 
 private:
@@ -193,16 +206,6 @@ private:
 	{
 		Start = ((uint32_t)Slot * DuplexPeriodMicros) / Slots;
 		End = ((uint32_t)(Slot + 1) * DuplexPeriodMicros) / Slots;
-	}
-
-	virtual const uint16_t GetRange() final
-	{
-		return DuplexPeriodMicros / Slots - (2 * DuplexPeriodMicros);
-	}
-
-	virtual const uint16_t GetPeriod() final
-	{
-		return DuplexPeriodMicros;
 	}
 };
 #endif
