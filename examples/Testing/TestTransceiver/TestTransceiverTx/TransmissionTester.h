@@ -15,7 +15,7 @@ template<const uint32_t SendPeriodMillis,
 class TransmissionTester : private TS::Task, public virtual ILoLaTransceiverListener
 {
 public:
-	static constexpr uint8_t TestChannel = 0;
+	uint8_t TestChannel = 40;
 
 private:
 	uint8_t TestPacket[LoLaPacketDefinition::MAX_PACKET_TOTAL_SIZE];
@@ -28,11 +28,12 @@ private:
 	bool SmallBig = false;
 
 public:
-	TransmissionTester(Scheduler& scheduler, ILoLaTransceiver* transceiver)
+	TransmissionTester(TS::Scheduler& scheduler, ILoLaTransceiver* transceiver)
 		: ILoLaTransceiverListener()
-		, TS::Task(SendPeriodMillis, TASK_FOREVER, &scheduler, true)
+		, TS::Task(1, TASK_FOREVER, &scheduler, true)
 		, Transceiver(transceiver)
-	{}
+	{
+	}
 
 	const bool Setup()
 	{
@@ -69,18 +70,23 @@ public:
 
 	virtual void OnTx() final
 	{
-		if (TxActivePin > 0)
+		if (TxActive)
 		{
-			digitalWrite(TxActivePin, LOW);
+			if (TxActivePin > 0)
+			{
+				digitalWrite(TxActivePin, LOW);
+			}
+			const uint32_t endTimestamp = micros();
+			TxActive = false;
+
+			Serial.print(F("OnTx. Took "));
+			Serial.print(endTimestamp - TxStartTimestamp);
+			Serial.println(F(" us"));
+
+			//TestChannel += 1;
+			Transceiver->Rx(TestChannel);
+			TS::Task::enableDelayed(0);
 		}
-		TxActive = false;
-		const uint32_t endTimestamp = micros();
-
-		Serial.print(F("OnTx. Took "));
-		Serial.print(endTimestamp - TxStartTimestamp);
-		Serial.println(F(" us"));
-
-		Transceiver->Rx(TestChannel);
 	}
 
 public:
@@ -88,9 +94,18 @@ public:
 	{
 		uint8_t testPacketSize = 0;
 
-		if (!TxActive &&
-			Transceiver->TxAvailable())
+		if (!TxActive
+			&& (((micros() - TxStartTimestamp) / 1000) > SendPeriodMillis))
 		{
+			if (!Transceiver->TxAvailable())
+			{
+				Serial.println(F("Tx not available"));
+				TS::Task::delay(1);
+				return true;
+			}
+
+			TxStartTimestamp = micros();
+
 			if (SmallBig)
 			{
 				testPacketSize = LoLaPacketDefinition::MIN_PACKET_SIZE;
@@ -100,7 +115,6 @@ public:
 				testPacketSize = LoLaPacketDefinition::MAX_PACKET_TOTAL_SIZE;
 			}
 
-			TxStartTimestamp = micros();
 
 			if (TxActivePin > 0)
 			{
@@ -116,19 +130,28 @@ public:
 
 				Serial.print(F("Tx "));
 				Serial.print(testPacketSize);
-				Serial.print(F(" bytes ("));
+				Serial.print(F(" bytes "));
+				if (Transceiver->GetChannelCount() > 1)
+				{
+					Serial.print(F(" @ channel "));
+					Serial.print(TestChannel);
+				}
+				Serial.print(F(" ("));
 				Serial.print(txDuration);
 				Serial.println(F(" us)."));
+				TS::Task::delay(SendPeriodMillis);
+
+
 			}
 			else
 			{
 				Serial.println(F("Tx Failed."));
+				TS::Task::delay(1);
 			}
 		}
 		else
 		{
-			Serial.println(F("Tx not available"));
-			TS::Task::delay(1000);
+			TS::Task::delay(0);
 		}
 
 		return true;

@@ -1,4 +1,3 @@
-// ExampleLogicAnalyserDefinitions.h
 #ifndef _EXAMPLE_LOGIC_ANALYSER_DEFINITIONS_h
 #define _EXAMPLE_LOGIC_ANALYSER_DEFINITIONS_h
 
@@ -9,10 +8,10 @@
 #define TEST_PIN_2 19
 #define TEST_PIN_3 20
 
-#define SCHEDULER_TEST_PIN TEST_PIN_0
+//#define SCHEDULER_TEST_PIN TEST_PIN_0
 #define RX_TEST_PIN TEST_PIN_1
 #define TX_TEST_PIN TEST_PIN_2
-#define HOP_TEST_PIN TEST_PIN_3
+#define SERVICE_TEST_PIN TEST_PIN_0
 #endif
 
 #endif
