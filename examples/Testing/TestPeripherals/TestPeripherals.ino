@@ -13,7 +13,7 @@
 
 #define _TASK_OO_CALLBACKS
 //#define _TASK_SLEEP_ON_IDLE_RUN
-#include <TaskScheduler.h>
+#include <TScheduler.hpp>
 
 #include <ILoLaInclude.h>
 #include <Arduino.h>
@@ -22,7 +22,7 @@
 #include "Tests.h"
 
 // Process scheduler.
-Scheduler SchedulerBase;
+TS::Scheduler SchedulerBase{};
 //
 
 //static const uint32_t TIME_TEST_DELAY_MILLIS = 3124;
@@ -45,30 +45,46 @@ AvrTimer1ClockSource AvrClock{};
 #endif
 
 
-#if defined(ARDUINO_ARCH_STM32F1)
-Stm32Entropy Stm32EntropySource{};
+#if defined(ARDUINO_ARCH_STM32F1) || defined(STM32F1)
+Stm32F1Entropy HwEntropy{};
 Stm32SystemCycles Stm32SystemSource{};
 //static const uint8_t TimerStm32Index = 1;
 //static const uint8_t TimerStm32Channel = 'A';
 //Stm32TimerCycles Stm32TimerSource{};
 #endif
 
-#if defined(ARDUINO_ESP8266)
-Esp8266Entropy Esp8266EntropySource{};
+#if defined(ARDUINO_ARCH_STM32F4) || defined(STM32F4)
+#if defined(STM32F4)
+Stm32F4Entropy<> HwEntropy{};
+#else
+Stm32F4Entropy HwEntropy{};
+#endif
+#endif
+
+
+#if defined(ARDUINO_ARCH_ESP8266)
+Esp8266Entropy HwEntropy{};
 //static const uint8_t TimerEsp8266Index = 1;
 //Esp8266TimerSource Esp8266Timer(TimerEsp8266Index);
 //Esp8266ClockSource Esp8266Clock(SchedulerBase);
 #endif
 
-#if defined(ARDUINO_ESP32)
+#if defined(ARDUINO_ARCH_ESP32)
 #error ESP32 TODO.
-Esp32EntropySource Esp32Entropy;
+Esp32EntropySource HwEntropy;
 static const uint8_t TimerEsp32Index = 1;
 //Esp8266TimerSource Esp32Timer(TimerEsp8266Index);
 //Esp8266ClockSource Esp32Clock(SchedulerBase);
 #endif
 
+#if defined(ARDUINO_ARCH_NRF52)
+Nrf52Entropy HwEntropy;
+#endif
+
+#if defined(ARDUINO_ARCH_RP2040) || defined(PICO_RP2350)
+Rp2040Entropy HwEntropy{};
 //TestTask<TIMER_CLOCK_TEST_SECONDS, TIMER_CLOCK_TEST_MAX_ERROR> TestAsync(SchedulerBase);
+#endif
 
 bool AllTestsOk = false;
 
@@ -108,39 +124,63 @@ void TestEntropy()
 		Serial.println(F("ArduinoEntropySource Fail."));
 	}
 
-#if defined(ARDUINO_ARCH_STM32F1) || defined(ARDUINO_ARCH_STM32F4)
-	if (TestEntropySource(Stm32EntropySource))
+#if defined(ARDUINO_ARCH_STM32F1) || defined(STM32F1)
+	if (TestEntropySource(HwEntropy))
 	{
-		Serial.println(F("Stm32EntropySource Pass."));
+		Serial.println(F("Stm32F1 EntropySource Pass."));
 	}
 	else
 	{
 		AllTestsOk = false;
-		Serial.println(F("Stm32EntropySource Fail."));
+		Serial.println(F("Stm32F1 EntropySource Fail."));
+	}
+#endif
+
+#if defined(ARDUINO_ARCH_STM32F4) || defined(STM32F4)
+	if (TestEntropySource(HwEntropy))
+	{
+		Serial.println(F("Stm32F4 EntropySource Pass."));
+	}
+	else
+	{
+		AllTestsOk = false;
+		Serial.println(F("Stm32F4 EntropySource Fail."));
 	}
 #endif
 
 #if defined(ARDUINO_ESP8266)
-	if (TestEntropySource(Esp8266Entropy))
+	if (TestEntropySource(HwEntropy))
 	{
-		Serial.println(F("Esp8266EntropySource Pass."));
+		Serial.println(F("Esp8266 EntropySource Pass."));
 	}
 	else
 	{
 		AllTestsOk = false;
-		Serial.println(F("Esp8266EntropySource Fail."));
+		Serial.println(F("Esp8266 EntropySource Fail."));
 	}
 #endif
 
 #if defined(ARDUINO_ESP32)
-	if (TestEntropySource(Esp32Entropy))
+	if (TestEntropySource(HwEntropy))
 	{
-		Serial.println(F("Esp32EntropySource Pass."));
+		Serial.println(F("Esp32 EntropySource Pass."));
 	}
 	else
 	{
 		AllTestsOk = false;
-		Serial.println(F("Esp32EntropySource Fail."));
+		Serial.println(F("Esp32 EntropySource Fail."));
+	}
+#endif
+
+#if defined(ARDUINO_ARCH_NRF52)
+	if (TestEntropySource(HwEntropy))
+	{
+		Serial.println(F("nRF52 EntropySource Pass."));
+	}
+	else
+	{
+		AllTestsOk = false;
+		Serial.println(F("nRF52 EntropySource Fail."));
 	}
 #endif
 }

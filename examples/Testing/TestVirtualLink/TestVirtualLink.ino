@@ -10,7 +10,7 @@
 
 #if defined(DEBUG)
 #define DEBUG_LOLA
-//#define DEBUG_LOLA_LINK
+#define DEBUG_LOLA_LINK
 #define SERIAL_BAUD_RATE 115200
 #endif
 
@@ -19,17 +19,14 @@
 #undef _TASK_SLEEP_ON_IDLE_RUN // Virtual Transceiver can't wake up the CPU, sleep is not compatible.
 #endif
 
-// Enable for experimental faster hash.
-//#define LOLA_USE_POLY1305
-
 // Enable to use channel hop. Disable for fixed channel.
 #define LINK_USE_CHANNEL_HOP
 
 // Client clock detune in us. Disable for no detune.
-#define LINK_TEST_DETUNE 5
+//#define LINK_TEST_DETUNE 25
 
 // Log the last error, deviation and tune.
-//#define LOLA_DEBUG_LINK_CLOCK
+#define LOLA_DEBUG_LINK_CLOCK
 
 // Test Discovery Service.
 //#define LINK_TEST_DISCOVERY
@@ -54,7 +51,7 @@
 //#define CLIENT_DROP_LINK_TEST 5
 
 // Period in seconds, to log the Links' status. Disable for no heartbeat.
-//#define PRINT_LINK_HEARBEAT 5
+//#define PRINT_LINK_HEARBEAT 2
 
 // Set to true to log the current Client channel, as it hops. False to disable.
 #define PRINT_CHANNEL_HOP false
@@ -62,6 +59,7 @@
 // Enable to use EmbeddedGraphics for displaying live link info.
 // Depends on https://github.com/GitMoDu/EGFX
 //#define USE_LINK_DISPLAY
+//#define GRAPHICS_ENGINE_DEBUG
 //#define GRAPHICS_ENGINE_MEASURE
 
 #include <TScheduler.hpp>
@@ -81,11 +79,6 @@
 
 #if defined(LINK_TEST_SURFACE)
 #include "../src/Testing/ExampleSurface.h"
-#if defined(USE_N64_CONTROLLER) || defined(USE_GAMECUBE_CONTROLLER)
-#define USE_CONTROLLER 
-#include "../src/Testing/ControllerSource.h"
-#include "../src/Testing/ControllerExampleSurfaceDispatcher.h"
-#endif
 #endif
 
 #if defined(USE_LINK_DISPLAY)
@@ -112,23 +105,32 @@ using FastSingleChannel = IVirtualTransceiver::Configuration<1, 10, 500, 50, 750
 using FastMultiChannel = IVirtualTransceiver::Configuration<160, 10, 500, 50, 7500, 20>;
 
 // Used Virtual Driver Configuration.
-using TestRadioConfig = SlowMultiChannel;
+using TestRadioConfig = FastMultiChannel;
 
 // Shared Link configuration.
 static constexpr uint16_t DuplexPeriod = 10000;
-static constexpr uint16_t DuplexDeadZone = 500;
-static constexpr uint32_t ChannelHopPeriod = 200000;
+static constexpr uint16_t DuplexDeadZone = 300;
+static constexpr uint32_t ChannelHopPeriod = 33300;
 
 // Use best available sources.
 #if defined(ARDUINO_ARCH_STM32F1)
-Stm32Entropy ServerEntropySource{};
-Stm32Entropy ClientEntropySource{};
+Stm32F1Entropy ServerEntropySource{};
+Stm32F1Entropy ClientEntropySource{};
+#elif defined(ARDUINO_ARCH_STM32F4) || defined(STM32F4)
+Stm32F4Entropy ServerEntropySource{};
+Stm32F4Entropy ClientEntropySource{};
 #elif defined(ARDUINO_ARCH_ESP8266)
 Esp8266Entropy ServerEntropySource{};
 Esp8266Entropy ClientEntropySource{};
 #elif defined(ARDUINO_ARCH_ESP32)
 Esp32Entropy ServerEntropySource{};
 Esp32Entropy ClientEntropySource{};
+#elif defined(ARDUINO_ARCH_NRF52)
+Nrf52Entropy ServerEntropySource{};
+Nrf52Entropy ClientEntropySource{};
+#elif defined(ARDUINO_ARCH_RP2040)
+Rp2040Entropy ServerEntropySource{};
+Rp2040Entropy ClientEntropySource{};
 #else 
 ArduinoLowEntropy ServerEntropySource{};
 ArduinoLowEntropy ClientEntropySource{};
@@ -147,7 +149,7 @@ NoHopNoChannel ClientChannelHop{};
 
 // Link Server and its required instances.
 VirtualTransceiver<TestRadioConfig, 'S', false> ServerTransceiver(SchedulerBase);
-HalfDuplex<DuplexPeriod, false, DuplexDeadZone> ServerDuplex;
+HalfDuplex<DuplexPeriod, false, DuplexDeadZone> ServerDuplex{};
 ArduinoCycles ServerCyclesSource{};
 LoLaAddressMatchLinkServer<> LinkServer(SchedulerBase,
 	&ServerTransceiver,
@@ -158,7 +160,7 @@ LoLaAddressMatchLinkServer<> LinkServer(SchedulerBase,
 
 // Link Client and its required instances.
 VirtualTransceiver<TestRadioConfig, 'C', PRINT_CHANNEL_HOP> ClientTransceiver(SchedulerBase);
-HalfDuplex<DuplexPeriod, true, DuplexDeadZone> ClientDuplex;
+HalfDuplex<DuplexPeriod, true, DuplexDeadZone> ClientDuplex{};
 ArduinoCycles ClientCyclesSource{};
 LoLaAddressMatchLinkClient<> LinkClient(SchedulerBase,
 	&ClientTransceiver,
@@ -186,22 +188,18 @@ ExampleSurface ReadSurface{};
 SurfaceReader<1, 23456> ClientReader(SchedulerBase, &LinkClient, &ReadSurface);
 ExampleSurface WriteSurface{};
 SurfaceWriter<1, 23456, DuplexPeriod / 1000> ServerWriter(SchedulerBase, &LinkServer, &WriteSurface);
-#if defined(USE_CONTROLLER)
-ControllerSource<5> Controller(SchedulerBase, &Serial3);
-ControllerExampleSurfaceDispatcher ControllerDispatcher(SchedulerBase, &Controller, &WriteSurface);
-#endif
 #endif
 
 #if defined(USE_LINK_DISPLAY)
-TwoWire& DisplayWire(Wire);
-#if ARDUINO_MAPLE_MINI
-Egfx::SpiType DisplaySpi(1);
+//TwoWire& DisplayWire(Wire);
+#if defined(ARDUINO_ARCH_STM32F4) || defined(ARDUINO_ARCH_STM32F1)
+Egfx::SpiType DisplaySpi(TFT_SPI);
 #else
 Egfx::SpiType& DisplaySpi(SPI);
 #endif
 ScreenDriverType ScreenDriver(DisplaySpi);
 //ScreenDriverType ScreenDriver(Wire);
-VirtualLinkGraphicsEngine<FrameBufferType>LinkDisplayEngine(SchedulerBase, ScreenDriver, LinkServer, LinkClient, ServerTransceiver, ClientTransceiver);
+VirtualLinkGraphicsEngine<FramebufferType>LinkDisplayEngine(SchedulerBase, ScreenDriver, LinkServer, LinkClient, ServerTransceiver, ClientTransceiver);
 #endif
 
 TestTask Tester(SchedulerBase, Serial, &LinkServer, &LinkClient);
@@ -222,8 +220,10 @@ void BufferTaskCallback(void* parameter)
 }
 #endif
 
+
 void setup()
 {
+
 #ifdef DEBUG
 	Serial.begin(SERIAL_BAUD_RATE);
 	while (!Serial)
@@ -238,8 +238,13 @@ void setup()
 #if defined(USE_LINK_DISPLAY)
 	DisplaySpi.begin();
 	LinkDisplayEngine.SetBufferTaskCallback(BufferTaskCallback);
-	LinkDisplayEngine.SetInverted(false);
-	LinkDisplayEngine.Start();
+	if (!LinkDisplayEngine.Start())
+	{
+#ifdef DEBUG
+		Serial.println(F("LinkDisplayEngine setup failed."));
+#endif
+		BootError();
+	}
 #endif
 
 	// Setup Virtual Packet Drivers.
@@ -307,10 +312,6 @@ void setup()
 #endif
 		BootError();
 	}
-#if defined(USE_CONTROLLER)
-	Controller.Start();
-	ControllerDispatcher.Start();
-#endif
 #endif
 
 	// Setup Link instances.
@@ -331,7 +332,7 @@ void setup()
 
 #if defined(LINK_TEST_DETUNE)
 	// Detune client clock by LINK_TEST_DETUNE us every second.
-	Detuner.SetClockDetune(LinkClient.GetInternalClock(), -LINK_TEST_DETUNE);
+	Detuner.SetClockDetune(LinkClient.GetInternalClock(), LINK_TEST_DETUNE);
 #endif
 
 	// Start Link instances.
@@ -350,10 +351,12 @@ void setup()
 		BootError();
 	}
 
-#if defined(USE_LINK_DISPLAY)
-	LinkDisplayEngine.SetBufferTaskCallback(BufferTaskCallback);
-	LinkDisplayEngine.SetInverted(false);
-	LinkDisplayEngine.Start();
+#if defined(LOLA_RTOS_PLATFORM)
+	//vTaskDelete(main)
+	//xTaskCreate(schedullerTask, "Scheduler", 16000, NULL, 2, &ShedullerTaskHandle);
+	//vTaskCoreAffinitySet(ShedullerTaskHandle, 1);
+	//xTaskCreate(schedullerTask, "Scheduler", 4000, NULL, 2, &ShedullerTaskHandle, APP_CPU_NUM);
+	//xTaskCreatePinnedToCore(schedullerTask, "Scheduler", 4000, NULL, 2, &ShedullerTaskHandle, APP_CPU_NUM);
 #endif
 }
 

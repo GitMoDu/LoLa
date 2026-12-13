@@ -12,8 +12,7 @@
 /// <summary>
 /// Raw Link usage test task, no inheritance from template service.
 /// </summary>
-class TestTask : private TS::Task
-	, public virtual ILinkListener
+class TestTask : public virtual ILinkListener, public TS::Task
 {
 private:
 	static constexpr uint8_t Port = 0x42;
@@ -49,7 +48,7 @@ public:
 	{
 	}
 
-	const bool Setup()
+	bool Setup()
 	{
 		if (Client != nullptr)
 		{
