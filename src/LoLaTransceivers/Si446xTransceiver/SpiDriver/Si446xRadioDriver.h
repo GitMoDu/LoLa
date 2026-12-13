@@ -25,6 +25,9 @@ class Si446xRadioDriver : protected TS::Task
 {
 private:
 	static constexpr uint8_t PH_FLAG = (uint8_t)INT_CTL_PH::PACKET_SENT_EN | (uint8_t)INT_CTL_PH::PACKET_RX_EN;
+	//static constexpr uint8_t PH_FLAG = 0;
+	//static constexpr uint8_t MODEM_FLAG = (uint8_t)INT_CTL_MODEM::PREAMBLE_DETECT_EN | (uint8_t)INT_CTL_MODEM::SYNC_DETECT_EN | (uint8_t)INT_CTL_MODEM::INVALID_PREAMBLE_EN | (uint8_t)INT_CTL_MODEM::INVALID_SYNC_EN;
+	//static constexpr uint8_t MODEM_FLAG = (uint8_t)INT_CTL_MODEM::SYNC_DETECT_EN | (uint8_t)INT_CTL_MODEM::INVALID_SYNC_EN;
 	static constexpr uint8_t MODEM_FLAG = 0;
 	static constexpr uint8_t CHIP_FLAG = 0;
 
@@ -125,7 +128,7 @@ public:
 	}
 
 protected:
-	const bool RadioSetup(const uint8_t* configuration, const size_t configurationSize, const uint8_t* patch = nullptr, size_t patchSize = 0)
+	bool RadioSetup(const uint8_t* configuration, const size_t configurationSize, const uint8_t* patch = nullptr, size_t patchSize = 0)
 	{
 		RadioStop();
 
@@ -143,7 +146,7 @@ protected:
 		return true;
 	}
 
-	const bool SetTxPower(const uint8_t txPower, const uint32_t timeoutMicros = 0)
+	bool SetTxPower(const uint8_t txPower, const uint32_t timeoutMicros = 0)
 	{
 		return SpiDriver.SetTxPower(txPower, timeoutMicros);
 	}
@@ -163,7 +166,7 @@ protected:
 		State = StateEnum::Disabled;
 	}
 
-	const bool RadioSleep(const uint32_t timeoutMicros = 100)
+	bool RadioSleep(const uint32_t timeoutMicros = 100)
 	{
 		return SpiDriver.SetRadioState(Si446x::RadioStateEnum::SLEEP, timeoutMicros);
 	}
@@ -203,7 +206,7 @@ protected:
 	/// Checks internal state and pings radio over SPI to ensure Tx is possible.
 	/// </summary>
 	/// <returns>True if Tx is possible right now.</returns>
-	const bool RadioTxAvailable(const uint32_t timeoutMicros = 100)
+	bool RadioTxAvailable(const uint32_t timeoutMicros = 100)
 	{
 		Si446x::RadioStateEnum radioState{};
 		switch (State)
@@ -244,7 +247,8 @@ protected:
 	/// <summary>
 	/// TxAvailable() must be called immediatelly before.
 	/// </summary>
-	const bool RadioTx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel)
+	template<const uint32_t timeout = 0>
+	bool RadioTx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel)
 	{
 		switch (State)
 		{
@@ -264,38 +268,56 @@ protected:
 
 		static constexpr RadioStateEnum txState = RadioStateEnum::READY;
 
-		if (!SpiDriver.SetRadioState(txState, 50))
-		{
-			return false;
-		}
-
+		TS::Task::enable();
 		HopChannel = channel;
+
 		State = StateEnum::TxReady;
 
-		if (!SpiDriver.ClearInterrupts(50))
+		if (!SpiDriver.SetRadioState(txState, 0))
 		{
+			Serial.println(1);
+
+			State = StateEnum::Hop;
 			return false;
 		}
 
-		if (!SpiDriver.RadioTxWrite(data, packetSize, 50))
+		delayMicroseconds(30);
+		if (!SpiDriver.ClearInterrupts(0))
 		{
+			Serial.println(2);
+
+			State = StateEnum::Hop;
 			return false;
 		}
 
-		if (!SpiDriver.SetPacketSize(packetSize, 50))
+		delayMicroseconds(25);
+		if (!SpiDriver.RadioTxWrite(data, packetSize, 0))
 		{
+			Serial.println(3);
+			State = StateEnum::Hop;
 			return false;
 		}
 
+		delayMicroseconds(5);
+		if (!SpiDriver.SetPacketSize(packetSize, 0))
+		{
+			Serial.println(4);
+			State = StateEnum::Hop;
+			return false;
+		}
+
+		delayMicroseconds(10);
 		State = StateEnum::WaitingForTxInterrupt;
-		if (!SpiDriver.RadioStartTx(channel, 50))
+
+		if (!SpiDriver.RadioStartTx(channel, 0))
 		{
-			State = StateEnum::TxReady;
+			Serial.println(5);
+
+			State = StateEnum::Hop;
 			return false;
 		}
 
 		TxTimestamp = micros();
-		TS::Task::enable();
 
 		return true;
 	}
@@ -309,13 +331,46 @@ public:
 			InterruptErrors = 0;
 		}
 
+		uint8_t modem = 0;
+		bool clear = false;
+
 		switch (State)
 		{
 		case StateEnum::PendingRxInterrupt:
+			/*modem = GetModemInterruptsFast();
+
+			if (ModemInterrupts::InvalidPreamble(modem))
+			{
+				Serial.println(F("Invalid Preamble"));
+			}
+			if (ModemInterrupts::InvalidSync(modem))
+			{
+				Serial.println(F("Invalid Sync"));
+			}
+			if (ModemInterrupts::PreambleDetected(modem))
+			{
+				Serial.println(F("Preamble Detected"));
+			}
+			if (ModemInterrupts::SyncDetected(modem))
+			{
+				Serial.println(F("Sync Detected"));
+			}*/
+
+
+			if (clear)
+			{
+				SpiDriver.ClearInterrupts(100);
+				break;
+			}
+
 			if (PacketHandlerInterrupts::PacketReceived(GetPacketHandlerInterruptsFast()))
 			{
 				RxRssi = GetRssiLatchFast();
 				State = StateEnum::RxDelivery;
+			}
+			else
+			{
+				State = StateEnum::Hop;
 			}
 			break;
 		case StateEnum::RxDelivery:
@@ -412,8 +467,12 @@ private:
 		return SpiDriver.GetFrr((uint8_t)FrrEnum::PacketHandlerInterrupts);
 	}
 
-	const uint8_t GetModemInterruptsFast()
+	const uint8_t GetModemInterruptsFast(const uint32_t timeoutMicros = 0)
 	{
+		//if (!SpiDriver.SpinWaitForResponse(timeoutMicros))
+		//{
+		//	return 0;
+		//}
 		return SpiDriver.GetFrr((uint8_t)FrrEnum::ModemInterrupts);
 	}
 

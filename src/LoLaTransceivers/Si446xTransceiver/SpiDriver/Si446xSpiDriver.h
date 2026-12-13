@@ -1,5 +1,3 @@
-// Si446xSpiDriver.h
-
 #ifndef _SI446X_SPI_DRIVER_h
 #define _SI446X_SPI_DRIVER_h
 
@@ -53,7 +51,7 @@ public:
 		digitalWrite(pinSDN, LOW);
 	}
 
-	const bool Start(const uint8_t* configuration, const size_t configurationSize, const uint8_t* patch = nullptr, const size_t patchSize = 0)
+	bool Start(const uint8_t* configuration, const size_t configurationSize, const uint8_t* patch = nullptr, const size_t patchSize = 0)
 	{
 		// Setup IO pins.
 		pinMode(pinSDN, OUTPUT);
@@ -72,7 +70,7 @@ public:
 			&& patchSize > 0)
 		{
 			CsOn();
-			SpiInstance.transfer((void*)patch, patchSize);
+			SpiInstance.transfer((uint8_t*)patch, patchSize);
 			CsOff();
 #if defined(DEBUG_LOLA)
 			Serial.print(F("Patch Applied ("));
@@ -152,17 +150,17 @@ public:
 	}
 
 public:
-	const bool ClearRxFifo(const uint32_t timeoutMicros = 0)
+	bool ClearRxFifo(const uint32_t timeoutMicros = 0)
 	{
 		return ClearFifo(Si446x::FIFO_INFO_PROPERY::CLEAR_RX, timeoutMicros);
 	}
 
-	const bool ClearTxFifo(const uint32_t timeoutMicros)
+	bool ClearTxFifo(const uint32_t timeoutMicros)
 	{
 		return ClearFifo(Si446x::FIFO_INFO_PROPERY::CLEAR_TX, timeoutMicros);
 	}
 
-	const bool ClearRxTxFifo(const uint32_t timeoutMicros)
+	bool ClearRxTxFifo(const uint32_t timeoutMicros)
 	{
 		return ClearFifo(Si446x::FIFO_INFO_PROPERY::CLEAR_RX_TX, timeoutMicros);
 	}
@@ -172,23 +170,23 @@ public:
 	/// <param name="txPower">[0;SI4463_TRANSMIT_POWER_MAX]</param>
 	/// <param name="timeoutMicros"></param>
 	/// <returns>True on success.</returns>
-	const bool SetTxPower(const uint8_t txPower, const uint32_t timeoutMicros = 0)
+	bool SetTxPower(const uint8_t txPower, const uint32_t timeoutMicros = 0)
 	{
 		return SetProperty(Si446x::Property::PA_PWR_LVL, (uint8_t)(txPower & Si446x::TRANSMIT_POWER_MAX), timeoutMicros);
 	}
 
-	const bool SetPacketSize(const uint8_t packetSize, const uint32_t timeoutMicros = 0)
+	bool SetPacketSize(const uint8_t packetSize, const uint32_t timeoutMicros = 0)
 	{
 		return SetProperty(Si446x::Property::PKT_FIELD_2_LENGTH_7_0, (uint8_t)packetSize, timeoutMicros);
 	}
 
-	const bool SetPacketSizeFull(const uint8_t packetSize, const uint32_t timeoutMicros = 0)
+	bool SetPacketSizeFull(const uint8_t packetSize, const uint32_t timeoutMicros = 0)
 	{
 		return SetProperty(Si446x::Property::PKT_FIELD_2_LENGTH_12_8, (uint8_t)0, timeoutMicros)
 			&& SetProperty(Si446x::Property::PKT_FIELD_2_LENGTH_7_0, (uint8_t)packetSize, timeoutMicros);
 	}
 
-	const bool SetupCallbacks(const uint32_t timeoutMicros = 0)
+	bool SetupCallbacks(const uint32_t timeoutMicros = 0)
 	{
 		if (!SetProperty(Si446x::Property::INT_CTL_PH_ENABLE, PacketHandlerInterruptFlags, timeoutMicros))
 		{
@@ -209,7 +207,7 @@ public:
 	}
 
 public:
-	const bool SetRadioState(const Si446x::RadioStateEnum newState, const uint32_t timeoutMicros = 0)
+	bool SetRadioState(const Si446x::RadioStateEnum newState, const uint32_t timeoutMicros = 0)
 	{
 		Message[0] = (uint8_t)Si446x::Command::CHANGE_STATE;
 		Message[1] = (const uint8_t)newState;
@@ -217,7 +215,7 @@ public:
 		return SendRequest(Message, 2, timeoutMicros);
 	}
 
-	const bool GetRadioState(Si446x::RadioStateEnum& radioState, const uint32_t timeoutMicros = 0)
+	bool GetRadioState(Si446x::RadioStateEnum& radioState, const uint32_t timeoutMicros = 0)
 	{
 		if (!SendRequest(Si446x::Command::REQUEST_DEVICE_STATE, timeoutMicros))
 		{
@@ -234,7 +232,7 @@ public:
 		return true;
 	}
 
-	const bool ClearInterrupts(const uint32_t timeoutMicros = 0)
+	bool ClearInterrupts(const uint32_t timeoutMicros = 0)
 	{
 		Message[0] = (uint8_t)Si446x::Command::GET_INT_STATUS;
 		Message[1] = 0;// Packet Handler interrupts.
@@ -286,7 +284,7 @@ public:
 		return SendRequest(Message, 7, timeoutMicros);
 	}
 
-	const bool RadioTxWrite(const uint8_t* data, const uint8_t size, const uint32_t timeoutMicros = 0)
+	bool RadioTxWrite(const uint8_t* data, const uint8_t size, const uint32_t timeoutMicros = 0)
 	{
 		if (!SpinWaitForResponse(timeoutMicros))
 		{
@@ -296,13 +294,13 @@ public:
 		CsOn();
 		SpiInstance.transfer((uint8_t)Si446x::Command::WRITE_TX_FIFO);
 		SpiInstance.transfer((uint8_t)size);
-		SpiInstance.transfer((void*)data, (size_t)size);
+		SpiInstance.transfer((uint8_t*)data, (size_t)size);
 		CsOff();
 
 		return true;
 	}
 
-	const bool GetRxFifoCount(uint8_t& fifoCount, const uint32_t timeoutMicros = 0)
+	bool GetRxFifoCount(uint8_t& fifoCount, const uint32_t timeoutMicros = 0)
 	{
 		if (!SpinWaitForResponse(timeoutMicros))
 		{
@@ -318,7 +316,7 @@ public:
 		return true;
 	}
 
-	const bool GetRxFifo(uint8_t* target, const uint8_t size, const uint32_t timeoutMicros = 0)
+	bool GetRxFifo(uint8_t* target, const uint8_t size, const uint32_t timeoutMicros = 0)
 	{
 		if (SpinWaitForResponse(timeoutMicros))
 		{
@@ -336,7 +334,7 @@ public:
 		return false;
 	}
 
-	const bool GetResponse()
+	bool GetResponse()
 	{
 		CsOn();
 		SpiInstance.transfer((uint8_t)Si446x::Command::READ_CMD_BUFF);
@@ -346,7 +344,7 @@ public:
 		return cts;
 	}
 
-	const bool GetResponse(uint8_t* target, const uint8_t size)
+	bool GetResponse(uint8_t* target, const uint8_t size)
 	{
 		bool cts = 0;
 
@@ -365,7 +363,7 @@ public:
 		return cts;
 	}
 
-	const bool SpinWaitForResponse(const uint32_t timeoutMicros = 0)
+	bool SpinWaitForResponse(const uint32_t timeoutMicros = 0)
 	{
 		if (timeoutMicros > 0)
 		{
@@ -390,7 +388,7 @@ public:
 		}
 	}
 
-	const bool SpinWaitForResponse(uint8_t* target, const uint8_t size, const uint32_t timeoutMicros = 0)
+	bool SpinWaitForResponse(uint8_t* target, const uint8_t size, const uint32_t timeoutMicros = 0)
 	{
 		if (timeoutMicros > 0)
 		{
@@ -415,7 +413,7 @@ public:
 		}
 	}
 
-	const uint8_t GetFrr(const uint8_t index)
+	uint8_t GetFrr(const uint8_t index)
 	{
 		uint_fast8_t frr = 0;
 
@@ -440,7 +438,8 @@ private:
 		Serial.println(partInfo.RomId);
 #endif
 	}
-	const bool ClearFifo(const Si446x::FIFO_INFO_PROPERY fifoCommand, const uint32_t timeoutMicros = 0)
+
+	bool ClearFifo(const Si446x::FIFO_INFO_PROPERY fifoCommand, const uint32_t timeoutMicros = 0)
 	{
 		Message[0] = (uint8_t)Si446x::Command::FIFO_INFO;
 		Message[1] = (uint8_t)fifoCommand;
@@ -448,7 +447,7 @@ private:
 		return SendRequest(Message, 2, timeoutMicros);
 	}
 
-	const bool SetProperty(const Si446x::Property property, const uint16_t value, const uint32_t timeoutMicros = 0)
+	bool SetProperty(const Si446x::Property property, const uint16_t value, const uint32_t timeoutMicros = 0)
 	{
 		Message[0] = (uint8_t)Si446x::Command::SET_PROPERTY;
 		Message[1] = (uint8_t)((uint16_t)property >> 8);
@@ -460,7 +459,7 @@ private:
 		return SendRequest(Message, 6, timeoutMicros);
 	}
 
-	const bool SetProperty(const Si446x::Property property, const uint8_t value, const uint32_t timeoutMicros = 0)
+	bool SetProperty(const Si446x::Property property, const uint8_t value, const uint32_t timeoutMicros = 0)
 	{
 		Message[0] = (uint8_t)Si446x::Command::SET_PROPERTY;
 		Message[1] = (uint8_t)((uint16_t)property >> 8);
@@ -471,7 +470,7 @@ private:
 		return SendRequest(Message, 5, timeoutMicros);
 	}
 
-	const bool GetProperty(const Si446x::Property property, const uint32_t timeoutMicros = 0)
+	bool GetProperty(const Si446x::Property property, const uint32_t timeoutMicros = 0)
 	{
 		Message[0] = (uint8_t)Si446x::Command::GET_PROPERTY;
 		Message[1] = (uint8_t)((uint16_t)property >> 8);
@@ -486,7 +485,7 @@ private:
 		return SpinWaitForResponse(Message, 2, timeoutMicros);
 	}
 
-	const bool GetPartInfo(Si446x::PartInfoStruct& partInfo, const uint32_t timeoutMicros)
+	bool GetPartInfo(Si446x::PartInfoStruct& partInfo, const uint32_t timeoutMicros)
 	{
 		if (!SendRequest(Si446x::Command::PART_INFO, timeoutMicros))
 		{
@@ -503,7 +502,7 @@ private:
 		return true;
 	}
 
-	const bool GetFunctionInfo(Si446x::FunctionInfoStruct& functionInfo, const uint32_t timeoutMicros)
+	bool GetFunctionInfo(Si446x::FunctionInfoStruct& functionInfo, const uint32_t timeoutMicros)
 	{
 		if (!SendRequest(Si446x::Command::FUNC_INFO))
 		{
@@ -520,7 +519,7 @@ private:
 		return true;
 	}
 
-	const bool ApplyConfiguration(const uint8_t* configuration, const size_t configurationSize, const uint32_t timeoutMicros)
+	bool ApplyConfiguration(const uint8_t* configuration, const size_t configurationSize, const uint32_t timeoutMicros)
 	{
 		const uint32_t start = micros();
 
@@ -534,7 +533,7 @@ private:
 				const size_t length = configuration[i];
 
 				CsOn();
-				SpiInstance.transfer((void*)&configuration[i + 1], length);
+				SpiInstance.transfer((uint8_t*)&configuration[i + 1], length);
 				CsOff();
 
 				i += 1 + length;
@@ -553,7 +552,7 @@ private:
 		return success;
 	}
 
-	const bool SendRequest(const Si446x::Command requestCode, const uint8_t* source, const uint8_t size, const uint32_t timeoutMicros = 500)
+	bool SendRequest(const Si446x::Command requestCode, const uint8_t* source, const uint8_t size, const uint32_t timeoutMicros = 500)
 	{
 		if (SpinWaitForResponse(timeoutMicros))
 		{
@@ -571,7 +570,7 @@ private:
 		return false;
 	}
 
-	const bool SendRequest(const Si446x::Command requestCode, const uint32_t timeoutMicros = 500)
+	bool SendRequest(const Si446x::Command requestCode, const uint32_t timeoutMicros = 500)
 	{
 		if (SpinWaitForResponse(timeoutMicros))
 		{
@@ -584,7 +583,7 @@ private:
 		return false;
 	}
 
-	const bool SendRequest(const uint8_t* source, const uint8_t size, const uint32_t timeoutMicros = 500)
+	bool SendRequest(const uint8_t* source, const uint8_t size, const uint32_t timeoutMicros = 500)
 	{
 		if (SpinWaitForResponse(timeoutMicros))
 		{
