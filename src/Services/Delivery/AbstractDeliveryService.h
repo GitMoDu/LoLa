@@ -76,12 +76,12 @@ protected:
 		TS::Task::enableDelayed(0);
 	}
 
-	const bool DeliveryTaskPending() const
+	bool DeliveryTaskPending() const
 	{
 		return TxState != TxStateEnum::None || RxState != RxStateEnum::None;
 	}
 
-	const bool CanRequestDelivery()
+	bool CanRequestDelivery() const
 	{
 		return HasLink()
 			&& IsDiscovered()
@@ -89,7 +89,7 @@ protected:
 			&& !DeliveryTaskPending();
 	}
 
-	const bool RequestDelivery(const uint8_t* data, const uint8_t dataSize, const RequestPriority priority = RequestPriority::REGULAR)
+	bool RequestDelivery(const uint8_t* data, const uint8_t dataSize, const RequestPriority priority = RequestPriority::REGULAR)
 	{
 		return RequestDelivery(data, dataSize, (uint8_t)priority);
 	}
@@ -99,7 +99,7 @@ protected:
 	/// <param name="data">Immutable data source. Contents should not change before OnDeliveryComplete.</param>
 	/// <param name="dataSize">[0 ; DeliveryDefinitions::MAX_DATA_SIZE]. Should not change before OnDeliveryComplete.</param>
 	/// <returns>True on success.</returns>
-	const bool RequestDelivery(const uint8_t* data, const uint8_t dataSize, const uint8_t priority)
+	bool RequestDelivery(const uint8_t* data, const uint8_t dataSize, const uint8_t priority)
 	{
 		if (HasLink()
 			&& IsDiscovered()

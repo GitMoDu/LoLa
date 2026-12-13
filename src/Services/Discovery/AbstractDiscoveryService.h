@@ -25,8 +25,9 @@ template<const uint8_t Port,
 	const uint32_t ServiceId,
 	const uint8_t MaxSendPayloadSize = 0>
 class AbstractDiscoveryService
-	: public TemplateLinkService<DiscoveryDefinition::MaxPayloadSize(MaxSendPayloadSize)>
-	, public virtual ILinkListener
+	: public virtual ILinkListener
+	, public TemplateLinkService<DiscoveryDefinition::MaxPayloadSize(MaxSendPayloadSize)>
+
 {
 private:
 	using BaseClass = TemplateLinkService<DiscoveryDefinition::MaxPayloadSize(MaxSendPayloadSize)>;
@@ -91,10 +92,11 @@ private:
 public:
 	AbstractDiscoveryService(TS::Scheduler& scheduler, ILoLaLink* loLaLink)
 		: BaseClass(scheduler, loLaLink)
-	{}
+	{
+	}
 
 public:
-	virtual const bool Setup()
+	virtual bool Setup()
 	{
 		return BaseClass::Setup()
 			&& LoLaLink->RegisterLinkListener(this)
@@ -332,7 +334,7 @@ protected:
 	}
 
 protected:
-	const bool IsDiscovered()
+	bool IsDiscovered() const
 	{
 		return DiscoveryState == DiscoveryStateEnum::Running;
 	}
@@ -368,7 +370,7 @@ private:
 		}
 	}
 
-	const bool DiscoveryTimedOut()
+	bool DiscoveryTimedOut() const
 	{
 		if (LocalSlot >= DISCOVERY_SLOT_COUNT
 			|| LoLaLink->GetLinkElapsed() > DISCOVERY_TIMEOUT_MICROS)

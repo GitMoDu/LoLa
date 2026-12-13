@@ -13,10 +13,10 @@ namespace TestDeliveryData
 	static constexpr uint8_t LineCount = 2;
 }
 
-template<const char OnwerName,
-	const uint8_t Port,
-	const uint32_t ServiceId,
-	const bool IsSender>
+template<char OnwerName,
+	uint8_t Port,
+	uint32_t ServiceId,
+	bool IsSender>
 class DeliveryTestService : public AbstractDeliveryService<Port, ServiceId>
 {
 private:

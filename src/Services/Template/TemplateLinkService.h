@@ -22,7 +22,7 @@
 /// <typeparam name="MaxSendPayloadSize"></typeparam>
 template<const uint8_t MaxSendPayloadSize>
 class TemplateLinkService : public virtual ILinkPacketListener 
-	, protected TS::Task
+	, public TS::Task
 {
 private:
 	static constexpr uint16_t PRIORITY_NEGATIVE_SCALE = 275;
@@ -77,12 +77,12 @@ public:
 		, LoLaLink(loLaLink)
 	{}
 
-	const bool HasLink() const
+	bool HasLink() const
 	{
 		return LoLaLink->HasLink();
 	}
 
-	virtual const bool Setup()
+	virtual bool Setup()
 	{
 		return LoLaLink != nullptr;
 	}
@@ -145,7 +145,7 @@ protected:
 	/// </summary>
 	/// <param name="port">Port number to register [0;LoLaLinkDefinition::LINK_PORT-1].</param>
 	/// <returns>True if success. False if no more slots are available or Port was reserved.</returns>
-	const bool RegisterPacketListener(const uint8_t port)
+	bool RegisterPacketListener(const uint8_t port)
 	{
 		if (port < LoLaLinkDefinition::LINK_PORT)
 		{
@@ -160,7 +160,7 @@ protected:
 	/// </summary>
 	/// <param name="minDuplexCount">How many counts over 1. Lower bound period.</param>
 	/// <returns>True if enough time has elapsed since the last send, for the partner to respond.</returns>
-	const bool PacketThrottle(const uint8_t minDuplexCount = 0)
+	bool PacketThrottle(const uint8_t minDuplexCount = 0) const
 	{
 		const uint32_t elapsed = micros() - LastSent;
 
@@ -187,7 +187,7 @@ protected:
 	/// <summary>
 	/// </summary>
 	/// <returns>True if no request is pending.</returns>
-	const bool CanRequestSend() const
+	bool CanRequestSend() const
 	{
 		return PayloadSize == 0;
 	}
@@ -199,7 +199,7 @@ protected:
 	/// <param name="payloadSize">Payload size of the current Outpacket.</param>
 	/// <param name="priority"></param>
 	/// <returns>False if a previous send request was interrupted.</returns>
-	const bool RequestSendPacket(const uint8_t payloadSize, const RequestPriority priority = RequestPriority::REGULAR)
+	bool RequestSendPacket(const uint8_t payloadSize, const RequestPriority priority = RequestPriority::REGULAR)
 	{
 		return RequestSendPacket(payloadSize, (const uint8_t)priority);
 	}
@@ -210,7 +210,7 @@ protected:
 	/// <param name="payloadSize">Payload size of the current Outpacket.</param>
 	/// <param name="priority">For reference values see RequestPriority.</param>
 	/// <returns>False if a previous send request was interrupted.</returns>
-	const bool RequestSendPacket(const uint8_t payloadSize, const uint8_t priority)
+	bool RequestSendPacket(const uint8_t payloadSize, const uint8_t priority)
 	{
 		if (PayloadSize > 0)
 		{
