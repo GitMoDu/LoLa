@@ -1,5 +1,3 @@
-// ClockDetunerTask.h
-
 #ifndef _CLOCK_DETUNERTASK_h
 #define _CLOCK_DETUNERTASK_h
 
@@ -24,7 +22,7 @@ public:
 	void SetClockDetune(TuneClock* clock, const int16_t detuneMicros)
 	{
 		Clock = clock;
-		DetuneMicros = detuneMicros;
+		DetuneMicros = -detuneMicros;
 
 		if (Clock != nullptr)
 		{

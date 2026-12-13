@@ -28,7 +28,7 @@ public:
 		: CycleClock(scheduler, cycles)
 	{}
 
-	const bool Setup() final
+	bool Setup() final
 	{
 		if (CycleCounter::Setup())
 		{

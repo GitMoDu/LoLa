@@ -24,17 +24,17 @@ public:
 	{}
 
 public:
-	const uint32_t GetCycles() final
+	uint32_t GetCycles() final
 	{
 		return (uint32_t)timerRead(TimerInstance);
 	}
 
-	const uint32_t GetCyclesOverflow() final
+	uint32_t GetCyclesOverflow() const final
 	{
 		return UINT32_MAX;
 	}
 
-	const uint32_t GetCyclesOneSecond()  final
+	uint32_t GetCyclesOneSecond() const final
 	{
 		return ONE_SECOND_MICROS;
 	}

@@ -76,7 +76,7 @@ private:
 	/// </summary>
 	/// <param name="cyclestamp"></param>
 	/// <returns></returns>
-	const bool CheckOverflowsInternal(const uint32_t cyclestamp)
+	bool CheckOverflowsInternal(const uint32_t cyclestamp)
 	{
 		if (cyclestamp < LastCyclestamp)
 		{

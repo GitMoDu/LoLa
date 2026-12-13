@@ -1,5 +1,3 @@
-// LinkClockSync.h
-
 #ifndef _LINK_CLOCK_SYNC_h
 #define _LINK_CLOCK_SYNC_h
 
@@ -30,7 +28,7 @@ protected:
 	ReplyPendingEnum ReplyPending = ReplyPendingEnum::None;
 
 public:
-	const bool IsBroadAccepted()
+	bool IsBroadAccepted() const
 	{
 		switch (State)
 		{
@@ -45,7 +43,7 @@ public:
 		}
 	}
 
-	const bool IsFineStarted()
+	bool IsFineStarted() const
 	{
 		switch (State)
 		{
@@ -59,7 +57,7 @@ public:
 		}
 	}
 
-	const bool IsFineAccepted()
+	bool IsFineAccepted() const
 	{
 		switch (State)
 		{
@@ -92,17 +90,17 @@ public:
 		ReplyPending = ReplyPendingEnum::None;
 	}
 
-	const bool HasReplyPending()
+	bool HasReplyPending() const
 	{
 		return ReplyPending != ReplyPendingEnum::None;
 	}
 
-	const bool IsPendingReplyFine()
+	bool IsPendingReplyFine() const
 	{
 		return ReplyPending == ReplyPendingEnum::Fine;
 	}
 
-	const int32_t GetErrorReply()
+	int32_t GetErrorReply() const
 	{
 		return ErrorReply;
 	}
@@ -194,7 +192,7 @@ public:
 		LastEstimateSent = timestamp - INT32_MAX;
 	}
 
-	const bool IsTimeToSend(const uint32_t timestamp, const uint32_t retryPeriod)
+	bool IsTimeToSend(const uint32_t timestamp, const uint32_t retryPeriod) const
 	{
 		switch (State)
 		{
@@ -282,12 +280,12 @@ public:
 		}
 	}
 
-	const bool HasPendingReplyFine()
+	bool HasPendingReplyFine() const
 	{
 		return ReplyPending == ReplyPendingEnum::Fine;
 	}
 
-	const bool HasPendingReplyBroad()
+	bool HasPendingReplyBroad() const
 	{
 		return ReplyPending == ReplyPendingEnum::Broad;
 	}

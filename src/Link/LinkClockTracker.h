@@ -1,5 +1,3 @@
-// LinkClockTracker.h
-
 #ifndef _LINK_CLOCK_TRACKER_h
 #define _LINK_CLOCK_TRACKER_h
 
@@ -11,9 +9,9 @@
 class LinkServerClockTracker
 {
 private:
-	static constexpr uint8_t ERROR_REFERENCE = LoLaLinkDefinition::LINKING_CLOCK_TOLERANCE * 2;
-	static constexpr uint8_t QUALITY_FILTER_SCALE = 220;
-	static constexpr uint8_t QUALITY_COUNT = 9;
+	static constexpr uint8_t ERROR_REFERENCE = (LoLaLinkDefinition::LINKING_CLOCK_TOLERANCE * 3) / 2;
+	static constexpr uint8_t QUALITY_FILTER_SCALE = 235;
+	static constexpr uint8_t QUALITY_COUNT = 7;
 
 private:
 	EmaFilter8<QUALITY_FILTER_SCALE> QualityFilter{};
@@ -48,12 +46,12 @@ public:
 		}
 	}
 
-	const bool HasReplyPending()
+	bool HasReplyPending() const
 	{
 		return ReplyPending;
 	}
 
-	const int32_t GetLinkedReplyError()
+	int32_t GetLinkedReplyError() const
 	{
 		return ReplyError;
 	}
@@ -95,10 +93,10 @@ class LinkClientClockTracker
 {
 private:
 	static constexpr uint32_t CLOCK_TUNE_PERIOD = 2500000;
-	static constexpr uint32_t CLOCK_TUNE_BASE_PERIOD = 1100000;
+	static constexpr uint32_t CLOCK_TUNE_BASE_PERIOD = 10000;
 
-	static constexpr uint8_t ERROR_REFERENCE = LoLaLinkDefinition::LINKING_CLOCK_TOLERANCE * 2;
-	static constexpr uint8_t DEVIATION_REFERENCE = LoLaLinkDefinition::LINKING_CLOCK_TOLERANCE / 4;
+	static constexpr uint8_t ERROR_REFERENCE = (LoLaLinkDefinition::LINKING_CLOCK_TOLERANCE * 2) / 2;
+	static constexpr uint8_t DEVIATION_REFERENCE = LoLaLinkDefinition::LINKING_CLOCK_TOLERANCE / 5;
 
 	static constexpr uint8_t CLOCK_TUNE_RETRY_DUPLEX_COUNT = 8;
 	static constexpr uint8_t CLOCK_SYNC_SAMPLE_COUNT = 3;
@@ -156,7 +154,7 @@ public:
 		SampleCount = 0;
 	}
 
-	const int16_t GetResultCorrection()
+	int16_t GetResultCorrection() const
 	{
 		return AverageError / CLOCK_FILTER_SCALE;
 	}
@@ -184,12 +182,12 @@ public:
 		}
 	}
 
-	const bool HasResultReady()
+	bool HasResultReady() const
 	{
 		return ClockTuneState == ClockTuneStateEnum::ResultReady;
 	}
 
-	const bool HasRequestToSend(const uint32_t timestamp)
+	bool HasRequestToSend(const uint32_t timestamp) const
 	{
 		switch (ClockTuneState)
 		{
@@ -272,12 +270,12 @@ public:
 		LastClockSent = timestamp;
 	}
 
-	const bool WaitingForClockReply()
+	bool WaitingForClockReply() const
 	{
 		return ClockTuneState == ClockTuneStateEnum::WaitingForReply;
 	}
 
-	const int16_t ConsumeTuneShiftMicros()
+	int16_t ConsumeTuneShiftMicros()
 	{
 		const int16_t tuneMicros = TuneError / CLOCK_FILTER_SCALE;
 
@@ -299,9 +297,11 @@ public:
 	}
 
 private:
-	const uint32_t GetSyncPeriod(const uint8_t quality)
+	uint32_t GetSyncPeriod(const uint8_t quality) const
 	{
-		return (uint32_t)ClockTuneMinPeriod + (((uint32_t)(CLOCK_TUNE_PERIOD - ClockTuneMinPeriod) * quality) / UINT8_MAX);
+		return (uint32_t)(ClockTuneMinPeriod)+(((uint32_t)(CLOCK_TUNE_PERIOD - ClockTuneMinPeriod) * quality) / UINT8_MAX);
+		//return (uint32_t)CLOCK_TUNE_BASE_PERIOD + (((uint32_t)(CLOCK_TUNE_PERIOD - CLOCK_TUNE_BASE_PERIOD) * quality) / UINT8_MAX);
+		//return (((uint32_t)(CLOCK_TUNE_PERIOD)*quality) / UINT8_MAX);
 	}
 
 	void StepError(const int16_t error)
@@ -373,7 +373,7 @@ private:
 		AverageError = ((int32_t)bestError * CLOCK_FILTER_SCALE) / 2;
 	}
 
-	const uint8_t GetErrorQuality()
+	uint8_t GetErrorQuality() const
 	{
 		int16_t absError = GetResultCorrection();
 		if (absError < 0)
@@ -391,7 +391,7 @@ private:
 		}
 	}
 
-	const uint8_t GetDeviationQuality()
+	uint8_t GetDeviationQuality() const
 	{
 		if (DeviationError >= DEVIATION_REFERENCE)
 		{
@@ -407,7 +407,11 @@ private:
 public:
 	void DebugClockError()
 	{
-		Serial.println(F("Client Clock Sync"));
+		Serial.print(AverageError / CLOCK_FILTER_SCALE);
+		Serial.print('\t');
+		Serial.print(DeviationError);
+
+		/*Serial.println(F("Client Clock Sync"));
 		Serial.print(F("\tQuality "));
 		Serial.println(GetQuality());
 		Serial.print(F("\tSync Period "));
@@ -416,7 +420,7 @@ public:
 		Serial.print(F("\tAverageError "));
 		Serial.println(AverageError / CLOCK_FILTER_SCALE);
 		Serial.print(F("\tDeviation "));
-		Serial.println(DeviationError);
+		Serial.println(DeviationError);*/
 	}
 #endif
 };

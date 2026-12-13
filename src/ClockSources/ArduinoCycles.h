@@ -22,7 +22,7 @@ public:
 	/// Arduino micros().
 	/// </summary>
 	/// <returns>Current cycle count.</returns>
-	const uint32_t GetCycles() final
+	uint32_t GetCycles() final
 	{
 #if defined(LOLA_UNIT_TESTING)
 		return micros() + TestOffset;
@@ -34,7 +34,7 @@ public:
 	/// <summary>
 	/// </summary>
 	/// <returns>How many cycles until an overflow occurs.</returns>
-	const uint32_t GetCyclesOverflow() final
+	 uint32_t GetCyclesOverflow() const final
 	{
 		return UINT32_MAX;
 	}
@@ -42,7 +42,7 @@ public:
 	/// <summary>
 	/// </summary>
 	/// <returns>How many cycles in one second.</returns>
-	const uint32_t GetCyclesOneSecond() final
+	uint32_t GetCyclesOneSecond() const final
 	{
 		return ONE_SECOND_MICROS;
 	}

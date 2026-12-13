@@ -50,7 +50,7 @@ public:
 	{
 	}
 
-	virtual const bool Setup()
+	virtual bool Setup()
 	{
 		if (CyclesSource != nullptr)
 		{
@@ -310,7 +310,7 @@ private:
 		}
 	}
 
-	const bool CheckOverflowsInternal(const uint32_t cycles)
+	bool CheckOverflowsInternal(const uint32_t cycles)
 	{
 		// Check cycles for rollover and compensate in overflows.
 		if (cycles < LastCycles)
