@@ -14,6 +14,7 @@ using namespace SurfaceDefinitions;
 
 /// <summary>
 /// Base for Surface services.
+/// Depends on https://github.com/RobTillaart/Fletcher
 /// </summary>
 /// <typeparam name="Port">The port registered for this service.</typeparam>
 /// <typeparam name="ServiceId">Unique service identifier.</typeparam>
@@ -57,7 +58,7 @@ public:
 		, Surface(surface)
 	{}
 
-	virtual const bool Setup()
+	virtual bool Setup()
 	{
 		if (Surface != nullptr)
 		{
@@ -103,12 +104,12 @@ protected:
 	}
 
 protected:
-	const bool RequestSendMeta(const uint8_t header)
+	bool RequestSendMeta(const uint8_t header)
 	{
 		return RequestSendMeta(GetLocalHash(), header);
 	}
 
-	const bool RequestSendMeta(const uint16_t hash, const uint8_t header)
+	bool RequestSendMeta(const uint16_t hash, const uint8_t header)
 	{
 		if (CanRequestSend())
 		{
@@ -123,7 +124,7 @@ protected:
 		return false;
 	}
 
-	const uint16_t GetLocalHash()
+	uint16_t GetLocalHash()
 	{
 		Crc.begin();
 		Crc.add(Surface->GetBlockData(), SurfaceSize);
@@ -131,7 +132,7 @@ protected:
 		return Crc.getFletcher();
 	}
 
-	const bool HasRemoteHash()
+	bool HasRemoteHash() const
 	{
 		return RemoteHashIsSet;
 	}
@@ -147,12 +148,12 @@ protected:
 		RemoteHashIsSet = false;
 	}
 
-	const bool HashesMatch(const uint16_t hash)
+	bool HashesMatch(const uint16_t hash) const
 	{
 		return (HasRemoteHash() && hash == RemoteHash);
 	}
 
-	const bool HashesMatch()
+	bool HashesMatch() const
 	{
 		return (HasRemoteHash() && GetLocalHash() == RemoteHash);
 	}

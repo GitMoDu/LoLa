@@ -4,20 +4,23 @@
 #define _TEMPLATE_SURFACE_h
 
 
-/*
-* https://github.com/GitMoDu/BitTracker
-*/
-#include <BitTracker.h>
 #include "ISurface.h"
+
+///*
+//* https://github.com/GitMoDu/BitTracker
+//*/
+#include <BitTracker.h>
+
 
 /// <summary>
 /// Abstract Template class implements
-///		Static allocation of the data array and the bit tracker.
+///		Static allocation of the bit tracker.
+///		Block data can be statically or dinamically allocated.
 ///		Bit tracking for each block.
 ///		Interface listeners management.
 /// </summary>
 /// <param name="BlockCount">[0 ; UINT8_MAX]</param>
-template<const uint8_t BlockCount, const uint8_t MaxListenerCount = 10>
+template<const uint8_t BlockCount>
 class TemplateSurface : public ISurface
 {
 private:
@@ -25,9 +28,7 @@ private:
 
 	TemplateBitTracker<uint8_t, BlockCount> BlockTracker{};
 
-	ISurfaceListener* Listeners[MaxListenerCount]{};
-
-	uint8_t ListenerCount = 0;
+	ISurfaceListener* Listener = nullptr;
 
 	bool Hot = false;
 
@@ -35,7 +36,8 @@ public:
 	TemplateSurface(uint8_t* blockData)
 		: ISurface()
 		, BlockData(blockData)
-	{}
+	{
+	}
 
 	/// <summary>
 	/// Notifies the block tracker that a data block has been updated.
@@ -57,67 +59,66 @@ public:
 	/// ISurface implementation.
 	/// </summary>
 public:
-	virtual const uint8_t GetBlockCount() final
+	uint8_t GetBlockCount() const final
 	{
 		return BlockCount;
 	}
 
-	virtual uint8_t* GetBlockData() final
+	uint8_t* GetBlockData() final
 	{
 		return BlockData;
 	}
 
-	virtual const bool IsHot() final
+	bool IsHot() const final
 	{
 		return Hot;
 	}
 
-	virtual void SetHot(const bool hot) final
+	void SetHot(const bool hot) final
 	{
 		Hot = hot;
 	}
 
-	virtual void SetAllBlocksPending() final
+	void SetAllBlocksPending() final
 	{
 		BlockTracker.SetAll();
 	}
 
-	virtual void ClearAllBlocksPending() final
+	void ClearAllBlocksPending() final
 	{
 		BlockTracker.ClearAll();
 	}
 
-	virtual void ClearBlockPending(const uint8_t blockIndex) final
+	void ClearBlockPending(const uint8_t blockIndex) final
 	{
 		BlockTracker.ClearBit(blockIndex);
 	}
 
-	virtual void SetBlockPending(const uint8_t blockIndex) final
+	void SetBlockPending(const uint8_t blockIndex) final
 	{
 		BlockTracker.SetBit(blockIndex);
 	}
 
-	virtual const bool IsBlockPending(const uint8_t blockIndex) final
+	bool IsBlockPending(const uint8_t blockIndex)const  final
 	{
 		return BlockTracker.IsBitSet(blockIndex);
 	}
 
-	virtual const bool HasBlockPending() final
+	bool HasBlockPending() const final
 	{
 		return BlockTracker.HasSet();
 	}
 
-	virtual const uint8_t GetNextBlockPendingIndex(const uint8_t startingIndex) final
+	uint8_t GetNextBlockPendingIndex(const uint8_t startingIndex) const final
 	{
 		return BlockTracker.GetNextSetIndex(startingIndex);
 	}
 
-	virtual const bool AttachSurfaceListener(ISurfaceListener* listener) final
+	bool AttachSurfaceListener(ISurfaceListener* listener) final
 	{
-		if ((listener != nullptr) && (ListenerCount < MaxListenerCount))
+		if (listener != nullptr)
 		{
-			Listeners[ListenerCount] = listener;
-			ListenerCount++;
+			Listener = listener;
 
 			return true;
 		}
@@ -127,16 +128,16 @@ public:
 		}
 	}
 
-	virtual void NotifyUpdated() final
+	void NotifyUpdated() final
 	{
-		for (uint_fast8_t i = 0; i < ListenerCount; i++)
+		if (Listener != nullptr)
 		{
-			Listeners[i]->OnSurfaceUpdated(Hot);
+			Listener->OnSurfaceUpdated(Hot);
 		}
 	}
 
 #if defined(DEBUG_TRACKED_SURFACE)
-	virtual void Debug(Stream* serial) final
+	void Debug(Stream* serial) final
 	{
 		serial->print(F("|||"));
 		for (uint_fast8_t i = 0; i < BlockCount; i++)

@@ -37,10 +37,10 @@ namespace ExampleSurfaceDefinition
 	static constexpr uint8_t BlockCount = sizeof(BlockDataStruct) / ISurface::BytesPerBlock;
 };
 
-class ExampleSurface : public TemplateSurface<ExampleSurfaceDefinition::BlockCount, 2>
+class ExampleSurface : public TemplateSurface<ExampleSurfaceDefinition::BlockCount>
 {
 private:
-	using BaseClass = TemplateSurface<ExampleSurfaceDefinition::BlockCount, 2>;
+	using BaseClass = TemplateSurface<ExampleSurfaceDefinition::BlockCount>;
 
 	using BaseClass::OnBlockUpdated;
 

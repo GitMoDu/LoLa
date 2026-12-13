@@ -21,7 +21,6 @@ private:
 
 	static constexpr uint8_t RECEIVE_FAILED_PERIOD_MILLIS = 50;
 	static constexpr uint8_t RESEND_PERIOD_DUPLEX_COUNT = 2;
-	//static constexpr uint8_t RESEND_PERIOD_MILLIS = RECEIVE_FAILED_PERIOD_MILLIS / 2;
 
 	enum class ReaderStateEnum : uint8_t
 	{

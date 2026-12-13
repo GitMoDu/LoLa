@@ -36,7 +36,7 @@ public:
 	/// <summary>
 	/// </summary>
 	/// <returns>The Surface block count.</returns>
-	virtual const uint8_t GetBlockCount() { return 0; }
+	virtual uint8_t GetBlockCount() const { return 0; }
 
 	/// <summary>
 	/// </summary>
@@ -53,18 +53,18 @@ public:
 	/// </summary>
 	/// <param name="listener"></param>
 	/// <returns>True if success.</returns>
-	virtual const bool AttachSurfaceListener(ISurfaceListener* listener) { return false; }
+	virtual bool AttachSurfaceListener(ISurfaceListener* listener) { return false; }
 
 	/// <summary>
 	/// Abstract surface Status flag.
 	/// </summary>
 	/// <returns></returns>
-	virtual const bool IsHot() { return false; }
+	virtual bool IsHot() const { return false; }
 
 	/// <summary>
 	/// </summary>
 	/// <param name="hot">Abstract surface status.</param>
-	virtual void SetHot(const bool hot) { }
+	virtual void SetHot(const bool hot) {}
 
 	/// <summary>
 	/// Flag all blocks as pending.
@@ -90,18 +90,18 @@ public:
 	/// </summary>
 	/// <param name="blockIndex">Index  [0 ; GetBlockCount()-1]</param>
 	/// <returns>True if a block as pending.</returns>
-	virtual const bool IsBlockPending(const uint8_t blockIndex) { return false; }
+	virtual bool IsBlockPending(const uint8_t blockIndex) const { return false; }
 
 	/// <summary>
 	/// </summary>
 	/// <returns>True if any block as pending.</returns>
-	virtual const bool HasBlockPending() { return false; }
+	virtual bool HasBlockPending() const { return false; }
 
 	/// <summary>
 	/// </summary>
 	/// <param name="startingIndex">Search start offset.</param>
 	/// <returns>Index of the next pending block, 0 if none found</returns>
-	virtual const uint8_t GetNextBlockPendingIndex(const uint8_t startingIndex) { return 0; }
+	virtual uint8_t GetNextBlockPendingIndex(const uint8_t startingIndex) const { return 0; }
 
 #if defined(DEBUG_LOLA)
 	virtual void Debug(Stream* serial) {}

@@ -18,8 +18,8 @@ template <const uint8_t Port
 	, const uint32_t ServiceId
 	, const uint16_t ThrottlePeriodMillis = 50>
 class SurfaceWriter
-	: public AbstractSurfaceService<Port, ServiceId, SurfaceWriterMaxPayloadSize>
-	, public virtual ISurfaceListener
+	: public virtual ISurfaceListener
+	, public AbstractSurfaceService<Port, ServiceId, SurfaceWriterMaxPayloadSize>
 {
 private:
 	using BaseClass = AbstractSurfaceService<Port, ServiceId, SurfaceWriterMaxPayloadSize>;
@@ -66,7 +66,7 @@ public:
 	}
 
 public:
-	virtual const bool Setup() final
+	virtual bool Setup() final
 	{
 		if (LoLaPacketDefinition::MAX_PAYLOAD_SIZE >= SurfaceWriterMaxPayloadSize
 			&& BaseClass::Setup())
@@ -298,7 +298,7 @@ private:
 		}
 	}
 
-	const bool RequestSend1x1(const uint8_t blockIndex)
+	bool RequestSend1x1(const uint8_t blockIndex)
 	{
 		const uint8_t indexOffset = blockIndex * ISurface::BytesPerBlock;
 
@@ -314,7 +314,7 @@ private:
 		return RequestSendPacket(WriterDefinition1x1::PAYLOAD_SIZE, RequestPriority::FAST);
 	}
 
-	const bool RequestSend2x1(const uint8_t block0Index, const uint8_t block1Index)
+	bool RequestSend2x1(const uint8_t block0Index, const uint8_t block1Index)
 	{
 		const uint8_t index0Offset = block0Index * ISurface::BytesPerBlock;
 		const uint8_t index1Offset = block1Index * ISurface::BytesPerBlock;
@@ -333,7 +333,7 @@ private:
 		return RequestSendPacket(WriterDefinition2x1::PAYLOAD_SIZE, RequestPriority::FAST);
 	}
 
-	const bool RequestSend1x2(const uint8_t block0Index)
+	bool RequestSend1x2(const uint8_t block0Index)
 	{
 		const uint8_t index0Offset = block0Index * ISurface::BytesPerBlock;
 		const uint8_t index1Offset = index0Offset + ISurface::BytesPerBlock;
@@ -349,7 +349,7 @@ private:
 		return RequestSendPacket(WriterDefinition1x2::PAYLOAD_SIZE, RequestPriority::FAST);
 	}
 
-	const bool RequestSend1x3(const uint8_t block0Index)
+	bool RequestSend1x3(const uint8_t block0Index)
 	{
 		const uint8_t index0Offset = block0Index * ISurface::BytesPerBlock;
 		const uint8_t index1Offset = index0Offset + ISurface::BytesPerBlock;
