@@ -22,17 +22,10 @@ namespace LoLaCryptoDefinition
 	static constexpr uint8_t CYPHER_KEY_SIZE = 16;
 	static constexpr uint8_t CYPHER_IV_SIZE = 16;
 
-#if defined(LOLA_USE_POLY1305)
-	/// Poly1305 (Cryptographic Hash function).
-	/// MIT licensed.
-	/// 16 byte (128 bit) bit digest.
-	/// </summary>
-#else
 	/// Xoodyak (Cryptographic Hash function).
 	/// Creative Commons Attribution 4.0 International License.
 	/// 32 byte (256 bit) bit digest.
 	/// </summary>
-#endif
 
 	/// <summary>
 	/// Channel PRNG entropy/key size.
@@ -72,13 +65,6 @@ namespace LoLaCryptoDefinition
 		/// Cypher Iv.
 		/// </summary>
 		uint8_t CypherIvSeed[ADDRESS_KEY_SIZE];
-
-#if defined(LOLA_USE_POLY1305)
-		/// <summary>
-		/// MAC key for Poly1305 (16 bytes).
-		/// </summary>
-		uint8_t MacKey[CYPHER_IV_SIZE];
-#endif
 
 		/// <summary>
 		/// Channel PRNG seed.

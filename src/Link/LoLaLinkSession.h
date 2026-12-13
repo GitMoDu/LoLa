@@ -1,5 +1,3 @@
-// LoLaLinkSession.h
-
 #ifndef _LOLA_LINK_SESSION_h
 #define _LOLA_LINK_SESSION_h
 
@@ -19,7 +17,8 @@ protected:
 
 public:
 	LoLaLinkSession()
-	{}
+	{
+	}
 
 	void SetSessionId(const uint8_t sessionId[LoLaLinkDefinition::SESSION_ID_SIZE])
 	{
@@ -31,16 +30,9 @@ public:
 		memcpy(target, SessionId, LoLaLinkDefinition::SESSION_ID_SIZE);
 	}
 
-	const bool SessionIdMatches(const uint8_t sessionId[LoLaLinkDefinition::SESSION_ID_SIZE])
+	bool SessionIdMatches(const uint8_t sessionId[LoLaLinkDefinition::SESSION_ID_SIZE]) const
 	{
-		for (uint_fast8_t i = 0; i < LoLaLinkDefinition::SESSION_ID_SIZE; i++)
-		{
-			if (sessionId[i] != SessionId[i])
-			{
-				return false;
-			}
-		}
-		return true;
+		return memcmp(sessionId, SessionId, LoLaLinkDefinition::SESSION_ID_SIZE) == 0;
 	}
 };
 #endif

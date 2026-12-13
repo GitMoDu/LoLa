@@ -10,18 +10,10 @@
 #include "LoLaRandom.h"
 #include "SeedXorShifter.h"
 
-#if defined(LOLA_USE_POLY1305)
-/*
-* https://github.com/OperatorFoundation/Crypto
-* (Arduino fork of https://github.com/rweather/arduinolibs)
-*/
-#include "Poly1305Wrapper.h"
-#else
 /*
 * https://github.com/rweather/lightweight-crypto
 */
 #include "XoodyakHashWrapper.h"
-#endif
 
 /// <summary>
 /// Cryptographic session features.
@@ -38,11 +30,7 @@ protected:
 	/// <summary>
 	/// MAC and Signature hasher.
 	/// </summary>
-#if defined(LOLA_USE_POLY1305)
-	Poly1305Wrapper CryptoHasher{};
-#else
 	XoodyakHashWrapper<LoLaPacketDefinition::MAC_SIZE> CryptoHasher{};
-#endif
 
 protected:
 	/// <summary>
@@ -101,13 +89,13 @@ public:
 		: LoLaLinkSession()
 	{}
 
-	const uint8_t GetPrngHopChannel(const uint32_t tokenIndex)
+	uint8_t GetPrngHopChannel(const uint32_t tokenIndex) const
 	{
 		// Add Token Index and return the result.
 		return ChannelHasher.GetHash(tokenIndex);
 	}
 
-	const bool SetKeys(const uint8_t localAddress[LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE],
+	bool SetKeys(const uint8_t localAddress[LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE],
 		const uint8_t accessPassword[LoLaLinkDefinition::ACCESS_CONTROL_PASSWORD_SIZE],
 		const uint8_t secretKey[LoLaLinkDefinition::SECRET_KEY_SIZE])
 	{
@@ -136,27 +124,14 @@ public:
 		const uint32_t hopperPeriod,
 		const uint32_t transceiverCode)
 	{
-#if defined(LOLA_USE_POLY1305)
-		ClearNonce();
-		CryptoHasher.reset(Nonce);
-#else
+
 		CryptoHasher.reset();
-#endif
 		CryptoHasher.update(LoLaLinkDefinition::LOLA_VERSION);
-#if defined(LOLA_USE_POLY1305)
-		CryptoHasher.update((uint8_t)LoLaCryptoDefinition::MacType::Poly1305);
-#else
 		CryptoHasher.update((uint8_t)LoLaCryptoDefinition::MacType::Xoodyak);
-#endif
 		CryptoHasher.update(duplexPeriod);
 		CryptoHasher.update(hopperPeriod);
 		CryptoHasher.update(transceiverCode);
-
-#if defined(LOLA_USE_POLY1305)
-		CryptoHasher.finalize(Nonce, ProtocolId, LoLaLinkDefinition::PROTOCOL_ID_SIZE);
-#else
 		CryptoHasher.finalize(ProtocolId, LoLaLinkDefinition::PROTOCOL_ID_SIZE);
-#endif
 		CryptoHasher.clear();
 
 #if defined(DEBUG_LOLA)
@@ -206,17 +181,11 @@ public:
 		{
 			return;
 		}
-#if defined(LOLA_USE_POLY1305)
-		ClearNonce();
-#endif
+
 		uint8_t index = 0;
 		while (index < LoLaCryptoDefinition::HKDFSize)
 		{
-#if defined(LOLA_USE_POLY1305)
-			CryptoHasher.reset(Nonce);
-#else
 			CryptoHasher.reset();
-#endif
 			CryptoHasher.update(ProtocolId, LoLaLinkDefinition::PROTOCOL_ID_SIZE);
 			CryptoHasher.update(index);
 			for (uint_fast8_t i = 0; i < LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE; i++)
@@ -229,20 +198,12 @@ public:
 
 			if (LoLaCryptoDefinition::HKDFSize - index > CryptoHasher.DIGEST_LENGTH)
 			{
-#if defined(LOLA_USE_POLY1305)
-				CryptoHasher.finalize(Nonce, &((uint8_t*)&ExpandedKey)[index], CryptoHasher.DIGEST_LENGTH);
-#else
 				CryptoHasher.finalize(&((uint8_t*)&ExpandedKey)[index], CryptoHasher.DIGEST_LENGTH);
-#endif
 				index += CryptoHasher.DIGEST_LENGTH;
 			}
 			else
 			{
-#if defined(LOLA_USE_POLY1305)
-				CryptoHasher.finalize(Nonce, &((uint8_t*)&ExpandedKey)[index], LoLaCryptoDefinition::HKDFSize - index);
-#else
 				CryptoHasher.finalize(&((uint8_t*)&ExpandedKey)[index], LoLaCryptoDefinition::HKDFSize - index);
-#endif
 				index += (LoLaCryptoDefinition::HKDFSize - index);
 			}
 		}
@@ -260,32 +221,18 @@ public:
 	/// <param name="keySize">[0;UINT8_MAX]</param>
 	void CalculateSessionAddressing()
 	{
-#if defined(LOLA_USE_POLY1305)
-		ClearNonce();
-		CryptoHasher.reset(Nonce);
-#else
 		CryptoHasher.reset();
-#endif
 		CryptoHasher.update(ExpandedKey.CypherIvSeed, LoLaCryptoDefinition::ADDRESS_KEY_SIZE);
 		CryptoHasher.update(PartnerAddress, LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE);
 		CryptoHasher.update(LocalAddress, LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE);
-#if defined(LOLA_USE_POLY1305)
-		CryptoHasher.finalize(Nonce, InputKey, LoLaCryptoDefinition::ADDRESS_KEY_SIZE);
-
-		ClearNonce();
-		CryptoHasher.reset(Nonce);
-#else
 		CryptoHasher.finalize(InputKey, LoLaCryptoDefinition::ADDRESS_KEY_SIZE);
+
 		CryptoHasher.reset();
-#endif
 		CryptoHasher.update(ExpandedKey.CypherIvSeed, LoLaCryptoDefinition::ADDRESS_KEY_SIZE);
 		CryptoHasher.update(LocalAddress, LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE);
 		CryptoHasher.update(PartnerAddress, LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE);
-#if defined(LOLA_USE_POLY1305)
-		CryptoHasher.finalize(Nonce, OutputKey, LoLaCryptoDefinition::ADDRESS_KEY_SIZE);
-#else
+
 		CryptoHasher.finalize(OutputKey, LoLaCryptoDefinition::ADDRESS_KEY_SIZE);
-#endif
 		CryptoHasher.clear();
 	}
 
@@ -296,12 +243,7 @@ public:
 			return;
 		}
 
-#if defined(LOLA_USE_POLY1305)
-		ClearNonce();
-		CryptoHasher.reset(Nonce);
-#else
 		CryptoHasher.reset();
-#endif
 		CryptoHasher.update(SessionId, LoLaLinkDefinition::SESSION_ID_SIZE);
 
 		for (uint_fast8_t i = 0; i < LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE; i++)
@@ -309,15 +251,11 @@ public:
 			CryptoHasher.update((uint8_t)(LocalAddress[i] ^ PartnerAddress[i]));
 		}
 
-#if defined(LOLA_USE_POLY1305)
-		CryptoHasher.finalize(Nonce, target, LoLaLinkDefinition::LINKING_TOKEN_SIZE);
-#else
 		CryptoHasher.finalize(target, LoLaLinkDefinition::LINKING_TOKEN_SIZE);
-#endif
 		CryptoHasher.clear();
 	}
 
-	const bool PairingTokenMatches(const uint8_t* pairingToken)
+	bool PairingTokenMatches(const uint8_t* pairingToken)
 	{
 		uint8_t localToken[LoLaLinkDefinition::LINKING_TOKEN_SIZE]{};
 
@@ -333,7 +271,7 @@ public:
 		return true;
 	}
 
-	const bool VerifyChallengeSignature(const uint8_t* signatureSource)
+	bool VerifyChallengeSignature(const uint8_t* signatureSource)
 	{
 		if (AccessPassword == nullptr)
 		{
@@ -386,7 +324,7 @@ public:
 		randomSource->GetRandomStreamCrypto(LocalChallengeCode, LoLaLinkDefinition::CHALLENGE_CODE_SIZE);
 	}
 
-	const bool AddressCollision()
+	bool AddressCollision() const
 	{
 		if (LocalAddress == nullptr)
 		{
@@ -416,7 +354,7 @@ public:
 		memcpy(target, PartnerAddress, LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE);
 	}
 
-	const bool LocalAddressMatchFrom(const uint8_t* source)
+	bool LocalAddressMatchFrom(const uint8_t* source) const
 	{
 		if (LocalAddress == nullptr)
 		{
@@ -453,19 +391,10 @@ protected:
 private:
 	void GetChallengeSignature(const uint8_t* challenge, const uint8_t* password, uint8_t* signatureTarget)
 	{
-#if defined(LOLA_USE_POLY1305)
-		ClearNonce();
-		CryptoHasher.reset(Nonce);
-#else
 		CryptoHasher.reset();
-#endif
 		CryptoHasher.update(password, LoLaLinkDefinition::ACCESS_CONTROL_PASSWORD_SIZE);
 		CryptoHasher.update(challenge, LoLaLinkDefinition::CHALLENGE_CODE_SIZE);
-#if defined(LOLA_USE_POLY1305)
-		CryptoHasher.finalize(Nonce, signatureTarget, LoLaLinkDefinition::CHALLENGE_SIGNATURE_SIZE);
-#else
 		CryptoHasher.finalize(signatureTarget, LoLaLinkDefinition::CHALLENGE_SIGNATURE_SIZE);
-#endif
 		CryptoHasher.clear();
 	}
 };

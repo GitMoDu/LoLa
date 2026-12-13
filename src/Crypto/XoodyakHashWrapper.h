@@ -76,7 +76,7 @@ public:
 		xoodyak_hash_squeeze(&State, target, size);
 	}
 
-	const bool macMatches(const uint8_t* source)
+	bool macMatches(const uint8_t* source)
 	{
 		xoodyak_hash_squeeze(&State, Match, MacSize);
 		for (uint_fast8_t i = 0; i < MacSize; i++)

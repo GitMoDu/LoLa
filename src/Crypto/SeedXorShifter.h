@@ -33,7 +33,7 @@ public:
 		Seed ^= Seed << 5;
 	}
 	
-	const uint8_t GetHash(const uint32_t value)
+	uint8_t GetHash(const uint32_t value) const
 	{
 		// Initialize non-zero state with Seed and value.
 		uint32_t state = Seed ^ value;

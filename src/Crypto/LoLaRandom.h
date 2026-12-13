@@ -1,5 +1,3 @@
-// LoLaRandom.h
-
 #ifndef _LOLA_RANDOM_h
 #define _LOLA_RANDOM_h
 
@@ -34,7 +32,7 @@ public:
 		: EntropySource(entropy)
 	{}
 
-	const bool Setup()
+	bool Setup()
 	{
 		if (EntropySource != nullptr)
 		{
@@ -55,17 +53,17 @@ public:
 		return false;
 	}
 
-	const uint8_t GetRandomShort()
+	uint8_t GetRandomShort()
 	{
 		return (uint8_t)GetNextRandom();
 	}
 
-	const uint8_t GetRandomShort(const uint8_t maxValue)
+	uint8_t GetRandomShort(const uint8_t maxValue)
 	{
 		return (uint8_t)GetRandomLong(maxValue);
 	}
 
-	const uint32_t GetRandomLong()
+	uint32_t GetRandomLong()
 	{
 		return GetNextRandom();
 	}
@@ -76,7 +74,7 @@ public:
 	/// </summary>
 	/// <param name="maxValue"></param>
 	/// <returns>Random value [0 ; maxValue].</returns>
-	const uint32_t GetRandomLong(const uint32_t maxValue)
+	uint32_t GetRandomLong(const uint32_t maxValue)
 	{
 		if (maxValue == UINT32_MAX)
 		{
@@ -108,7 +106,7 @@ public:
 	}
 
 private:
-	const uint32_t GetNextRandom()
+	uint32_t GetNextRandom()
 	{
 		return PCG::pcg32_random_r(&Rng);
 	}

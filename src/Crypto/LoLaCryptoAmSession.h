@@ -1,5 +1,3 @@
-// LoLaCryptoAmSession.h
-
 #ifndef _LOLA_CRYPTO_AM_SESSION_h
 #define _LOLA_CRYPTO_AM_SESSION_h
 
@@ -27,12 +25,12 @@ public:
 	{}
 
 public:
-	const bool HasPartner()
+	bool HasPartner() const
 	{
 		return AmState != AmEnum::NoPartner;
 	}
 
-	const bool Ready()
+	bool Ready() const
 	{
 		return AmState == AmEnum::AmCached;
 	}

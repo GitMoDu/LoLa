@@ -1,5 +1,3 @@
-// LoLaCryptoEncoderSession.h
-
 #ifndef _LOLA_CRYPTO_ENCODER_SESSION_h
 #define _LOLA_CRYPTO_ENCODER_SESSION_h
 
@@ -28,7 +26,7 @@ public:
 		: LoLaCryptoSession()
 	{}
 
-	const bool Setup()
+	bool Setup() const
 	{
 		return CryptoHasher.DIGEST_LENGTH >= LoLaPacketDefinition::MAC_SIZE
 			&& 2 == LoLaPacketDefinition::ID_SIZE
@@ -45,7 +43,7 @@ public:
 	/// <param name="dataSize"></param>
 	/// <param name="counter"></param>
 	/// <returns>True if packet was accepted.</returns>
-	const bool DecodeInPacket(const uint8_t* inPacket, uint8_t* data, const uint32_t timestamp, uint16_t& counter, const uint8_t dataSize)
+	bool DecodeInPacket(const uint8_t* inPacket, uint8_t* data, const uint32_t timestamp, uint16_t& counter, const uint8_t dataSize)
 	{
 		// Set Nonce.
 		Nonce[LoLaCryptoDefinition::CYPHER_TAG_TIMESTAMP_INDEX] = timestamp;
@@ -57,26 +55,17 @@ public:
 		memcpy(&Nonce[LoLaCryptoDefinition::CYPHER_TAG_SIZE], InputKey, LoLaCryptoDefinition::CYPHER_IV_SIZE - LoLaCryptoDefinition::CYPHER_TAG_SIZE);
 
 		/*****************/
-#if defined(LOLA_USE_POLY1305)
-		// Start HMAC with Key.
-		CryptoHasher.reset(ExpandedKey.MacKey);
-#else
 		// Start MAC.
 		CryptoHasher.reset();
 
 		// Nonce.
 		CryptoHasher.update(Nonce, LoLaCryptoDefinition::CYPHER_IV_SIZE);
-#endif
 
 		// Content.
 		CryptoHasher.update(&inPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Content], LoLaPacketDefinition::GetContentSizeFromDataSize(dataSize));
 
 		// Reject if HMAC mismatches plaintext MAC from packet.
-#if defined(LOLA_USE_POLY1305)
-		if (!CryptoHasher.macMatches(Nonce, &inPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Mac]))
-#else
 		if (!CryptoHasher.macMatches(&inPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Mac]))
-#endif
 		{
 			// Packet rejected.
 			return false;
@@ -108,24 +97,15 @@ public:
 	/// <param name="counter"></param>
 	/// <param name="dataSize"></param>
 	/// <returns>True if packet was accepted.</returns>
-	const bool DecodeInPacket(const uint8_t* inPacket, uint8_t* data, uint16_t& counter, const uint8_t dataSize)
+	bool DecodeInPacket(const uint8_t* inPacket, uint8_t* data, uint16_t& counter, const uint8_t dataSize)
 	{
 		// Calculate MAC from content.
-#if defined(LOLA_USE_POLY1305)
-		ClearNonce();
-		CryptoHasher.reset(Nonce);
-#else
 		CryptoHasher.reset();
-#endif
 		CryptoHasher.update(ProtocolId, LoLaLinkDefinition::PROTOCOL_ID_SIZE);
 		CryptoHasher.update(&inPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Content], LoLaPacketDefinition::GetContentSizeFromDataSize(dataSize));
 
 		// Reject if HMAC mismatches plaintext MAC from packet.
-#if defined(LOLA_USE_POLY1305)
-		if (!CryptoHasher.macMatches(Nonce, &inPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Mac]))
-#else
 		if (!CryptoHasher.macMatches(&inPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Mac]))
-#endif
 		{
 			// Packet rejected.
 			return false;
@@ -157,21 +137,12 @@ public:
 		memcpy(&outPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Data], data, dataSize);
 
 		// Set HMAC without implicit addressing, key or token.
-#if defined(LOLA_USE_POLY1305)
-		ClearNonce();
-		CryptoHasher.reset(Nonce);
-#else
 		CryptoHasher.reset();
-#endif
 		CryptoHasher.update(ProtocolId, LoLaLinkDefinition::PROTOCOL_ID_SIZE);
 		CryptoHasher.update(&outPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Content], LoLaPacketDefinition::GetContentSizeFromDataSize(dataSize));
 
 		// Only the first LoLaPacketDefinition:MAC_SIZE bytes are effectively used.
-#if defined(LOLA_USE_POLY1305)
-		CryptoHasher.finalize(Nonce, &outPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Mac], LoLaPacketDefinition::MAC_SIZE);
-#else
 		CryptoHasher.finalize(&outPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Mac], LoLaPacketDefinition::MAC_SIZE);
-#endif
 	}
 
 	/// <summary>
@@ -209,27 +180,17 @@ public:
 		/*****************/
 
 		/*****************/
-#if defined(LOLA_USE_POLY1305)
-		// Start HMAC with Key.
-		CryptoHasher.reset(ExpandedKey.MacKey);
-#else
 		// Start MAC.
 		CryptoHasher.reset();
 
 		// Nonce.
 		CryptoHasher.update(Nonce, LoLaCryptoDefinition::CYPHER_IV_SIZE);
-#endif
 
 		// Content.
 		CryptoHasher.update(&outPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Content], LoLaPacketDefinition::GetContentSizeFromDataSize(dataSize));
 
-#if defined(LOLA_USE_POLY1305)
-		// Nonce and finalize HMAC.
-		CryptoHasher.finalize(Nonce, &outPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Mac], LoLaPacketDefinition::MAC_SIZE);
-#else
 		// Finalize MAC.
 		CryptoHasher.finalize(&outPacket[(uint8_t)LoLaPacketDefinition::IndexEnum::Mac], LoLaPacketDefinition::MAC_SIZE);
-#endif
 		/*****************/
 	}
 };
