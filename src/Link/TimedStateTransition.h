@@ -42,7 +42,7 @@ public:
 		target[3] = remaining >> 24;
 	}
 
-	const bool IsSendRequested(const uint32_t timestamp)
+	bool IsSendRequested(const uint32_t timestamp) const
 	{
 		const uint_fast16_t remaining = GetDurationUntilTimeOut(timestamp);
 
@@ -51,7 +51,7 @@ public:
 			&& !HasAcknowledge();
 	}
 
-	const uint_fast16_t GetDurationUntilTimeOut(const uint32_t timestamp)
+	uint_fast16_t GetDurationUntilTimeOut(const uint32_t timestamp) const
 	{
 		if (timestamp - TransitionStart >= TransitionTimeout)
 		{
@@ -63,12 +63,12 @@ public:
 		}
 	}
 
-	const bool HasTimedOut(const uint32_t timestamp)
+	bool HasTimedOut(const uint32_t timestamp) const
 	{
 		return GetDurationUntilTimeOut(timestamp) == 0;
 	}
 
-	const bool HasAcknowledge()
+	bool HasAcknowledge() const
 	{
 		return TransitionAcknowledged;
 	}
@@ -132,18 +132,18 @@ public:
 	}
 
 public:
-	const bool IsSendRequested(const uint32_t timestamp)
+	bool IsSendRequested(const uint32_t timestamp) const
 	{
 		return State == ClientTransitionStateEnum::TransitionAcknowledging;
 	}
 
-	const bool HasTimedOut(const uint32_t timestamp)
+	bool HasTimedOut(const uint32_t timestamp) const
 	{
 		return State != ClientTransitionStateEnum::WaitingForTransitionStart
 			&& (TransitionEnd - timestamp >= TransitionTimeout);
 	}
 
-	const bool HasAcknowledge()
+	bool HasAcknowledge() const
 	{
 		return State == ClientTransitionStateEnum::TransitionAcknowledged || State == ClientTransitionStateEnum::TransitionAcknowledging;
 	}

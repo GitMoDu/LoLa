@@ -47,9 +47,9 @@ protected:
 	/// <summary>
 	/// </summary>
 	/// <returns>True if a clock sync update is due or pending to send.</returns>
-	virtual const bool CheckForClockTuneUpdate() { return false; }
+	virtual bool CheckForClockTuneUpdate() { return false; }
 
-	virtual const uint8_t GetClockQuality() { return 0; }
+	virtual uint8_t GetClockQuality() { return 0; }
 
 public:
 	AbstractLoLaLink(TS::Scheduler& scheduler,
@@ -63,7 +63,7 @@ public:
 		, QualityTracker(LoLaLinkDefinition::GetLinkTimeoutDuration(duplex->GetPeriod()))
 	{}
 
-	virtual const bool Setup()
+	virtual bool Setup()
 	{
 		if (Registry->RegisterPacketListener(this, LoLaLinkDefinition::LINK_PORT))
 		{
@@ -98,7 +98,7 @@ public:
 		linkStatus.DurationSeconds = Timestamp::GetElapsedSeconds(LinkStartTimestamp, LinkTimestamp);
 	}
 
-	const uint32_t GetLinkElapsed() final
+	uint32_t GetLinkElapsed() final
 	{
 		if (HasLink())
 		{
@@ -156,7 +156,17 @@ public:
 #endif
 	}
 
-	const bool Start() final
+	void OnTransceiverError(const uint8_t errorCode) final
+	{
+		Stop();
+#if defined(DEBUG_LOLA_LINK)
+		this->Owner();
+		Serial.print(F("Transceiver error. Code:\t"));
+		Serial.println(errorCode);
+#endif
+	}
+
+	bool Start() final
 	{
 		if (LinkStage == LinkStageEnum::Disabled)
 		{
@@ -170,7 +180,7 @@ public:
 		}
 	}
 
-	const bool Stop() final
+	bool Stop() final
 	{
 		if (LinkStage != LinkStageEnum::Disabled)
 		{
@@ -195,7 +205,7 @@ protected:
 		LastUnlinkedSent -= GetPacketThrottlePeriod() * 2;
 	}
 
-	const bool UnlinkedPacketThrottle()
+	bool UnlinkedPacketThrottle()
 	{
 		return (micros() - LastUnlinkedSent) >= GetPacketThrottlePeriod() * 2;
 	}
@@ -409,7 +419,7 @@ private:
 	/// Sends update Report, if needed.
 	/// </summary>
 	/// <returns>True if a report update is due or pending to send.</returns>
-	const bool CheckForReportUpdate()
+	bool CheckForReportUpdate()
 	{
 		const uint32_t timestamp = micros();
 
@@ -440,7 +450,7 @@ private:
 		return false;
 	}
 
-	static const RequestPriority GetReportPriority(const uint8_t rxDropQuality, const uint8_t txDropQuality)
+	static RequestPriority GetReportPriority(const uint8_t rxDropQuality, const uint8_t txDropQuality)
 	{
 		uint8_t measure;
 		if (rxDropQuality < txDropQuality)

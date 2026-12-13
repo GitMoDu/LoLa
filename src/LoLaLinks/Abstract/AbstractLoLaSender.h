@@ -37,12 +37,12 @@ public:
 		: BaseClass(scheduler, linkRegistry, transceiver, cycles)
 	{}
 
-	const uint32_t GetSendElapsed() final
+	uint32_t GetSendElapsed() final
 	{
 		return micros() - SentTimestamp;
 	}
 
-	const bool SendPacket(const uint8_t* data, const uint8_t payloadSize) final
+	bool SendPacket(const uint8_t* data, const uint8_t payloadSize) final
 	{
 		SyncClock.GetTimestamp(TxTimestamp);
 		TxTimestamp.ShiftSubSeconds(GetSendDuration(payloadSize));
@@ -87,7 +87,7 @@ public:
 	}
 
 protected:
-	const bool SetSendCalibration(const uint32_t shortDuration, const uint32_t longDuration)
+	bool SetSendCalibration(const uint32_t shortDuration, const uint32_t longDuration)
 	{
 		const uint16_t airShort = Transceiver->GetTimeToAir(LoLaPacketDefinition::GetTotalSize(0));
 		const uint16_t airLong = Transceiver->GetTimeToAir(LoLaPacketDefinition::GetTotalSize(LoLaPacketDefinition::MAX_PAYLOAD_SIZE));
@@ -109,13 +109,13 @@ protected:
 		return false;
 	}
 
-	const uint16_t GetSendDuration(const uint8_t payloadSize)
+	uint16_t GetSendDuration(const uint8_t payloadSize) const
 	{
 		return SendShortDurationMicros
 			+ (uint16_t)((((uint32_t)SendVariableDurationMicros) * payloadSize) / LoLaPacketDefinition::MAX_PAYLOAD_SIZE);
 	}
 
-	const uint16_t GetOnAirDuration(const uint8_t payloadSize)
+	uint16_t GetOnAirDuration(const uint8_t payloadSize) const
 	{
 		return Transceiver->GetDurationInAir(LoLaPacketDefinition::GetTotalSize(payloadSize));
 	}
@@ -133,7 +133,7 @@ protected:
 	/// <param name="data"></param>
 	/// <param name="payloadSize"></param>
 	/// <returns></returns>
-	const bool MockSendPacket(const uint8_t* data, const uint8_t payloadSize)
+	bool MockSendPacket(const uint8_t* data, const uint8_t payloadSize)
 	{
 		SyncClock.GetTimestamp(TxTimestamp);
 		TxTimestamp.ShiftSubSeconds(GetSendDuration(payloadSize));

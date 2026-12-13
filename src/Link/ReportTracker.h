@@ -43,7 +43,7 @@ public:
 		RequestReportUpdate(true);
 	}
 
-	const bool CheckUpdate(const uint32_t timestamp)
+	bool CheckUpdate(const uint32_t timestamp)
 	{
 		CheckUpdateQuality(timestamp);
 
@@ -90,7 +90,7 @@ public:
 	}
 
 public:
-	const bool IsTimeToSendReport(const uint32_t timestamp)
+	bool IsTimeToSendReport(const uint32_t timestamp) const
 	{
 		if (IsBackReportNeeded(timestamp))
 		{
@@ -106,7 +106,7 @@ public:
 		}
 	}
 
-	const bool IsReportSendRequested()
+	bool IsReportSendRequested() const
 	{
 		return SendRequested;
 	}
@@ -117,7 +117,7 @@ public:
 	/// </summary>
 	/// <param name="timestamp"></param>
 	/// <returns></returns>
-	const bool IsBackReportNeeded(const uint32_t timestamp)
+	bool IsBackReportNeeded(const uint32_t timestamp) const
 	{
 		return ((timestamp - LastReportReceived) > (LoLaLinkDefinition::REPORT_UPDATE_PERIOD_MICROS + REPORT_RESEND_PERIOD))
 			|| (GetElapsedSinceLastValidReceived() > LoLaLinkDefinition::REPORT_UPDATE_PERIOD_MICROS);

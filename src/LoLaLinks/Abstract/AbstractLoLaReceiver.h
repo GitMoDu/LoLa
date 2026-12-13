@@ -171,7 +171,7 @@ protected:
 		ReceiveCounter = counter;
 	}
 
-	const bool MockReceiveFailPacket(const uint32_t receiveTimestamp, const uint8_t* data, const uint8_t payloadSize)
+	bool MockReceiveFailPacket(const uint32_t receiveTimestamp, const uint8_t* data, const uint8_t payloadSize)
 	{
 		const uint8_t packetSize = LoLaPacketDefinition::GetTotalSize(payloadSize);
 
@@ -191,7 +191,7 @@ private:
 	/// <param name="counter">Received counter.</param>
 	/// <param name="receiveLost">Resulting counter roll. [1 ; INT16_MAX] for typical operation, 0 when invalid.</param>
 	/// <returns>True on valid counter.</returns>
-	const bool ValidateCounter(const uint16_t counter, uint16_t& receiveLost)
+	bool ValidateCounter(const uint16_t counter, uint16_t& receiveLost)
 	{
 		const uint16_t counterRoll = counter - ReceiveCounter;
 		if (counterRoll < (uint16_t)INT16_MAX

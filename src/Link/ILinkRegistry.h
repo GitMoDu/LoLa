@@ -13,7 +13,7 @@ public:
 	/// </summary>
 	/// <param name="listener"></param>
 	/// <returns>True if success. False if no more slots are available.</returns>
-	virtual const bool RegisterLinkListener(ILinkListener* listener) { return false; }
+	virtual bool RegisterLinkListener(ILinkListener* listener) { return false; }
 
 	/// <summary>
 	/// Register packet receive listener.
@@ -21,7 +21,7 @@ public:
 	/// <param name="listener"></param>
 	/// <param name="port">Port number to register. Note that a port (upmost) may be reserved for Link.</param>
 	/// <returns>True if success. False if no more slots are available or port is reserved.</returns>
-	virtual const bool RegisterPacketListener(ILinkPacketListener* listener, const uint8_t port) { return false; }
+	virtual bool RegisterPacketListener(ILinkPacketListener* listener, const uint8_t port) { return false; }
 
 	/// <summary>
 	/// Notify services when link is ready/lost.
@@ -58,12 +58,12 @@ public:
 	/// Link requires at least one packet listener.
 	/// </summary>
 	/// <returns>True if LinkRegistry is correctly setup.</returns>
-	const bool Setup()
+	bool Setup()
 	{
 		return MaxPacketListeners > 0;
 	}
 
-	virtual const bool RegisterLinkListener(ILinkListener* listener) final
+	virtual bool RegisterLinkListener(ILinkListener* listener) final
 	{
 		if (listener != nullptr && LinkListenersCount < MaxLinkListeners - 1)
 		{
@@ -87,7 +87,7 @@ public:
 		return false;
 	}
 
-	virtual const bool RegisterPacketListener(ILinkPacketListener* listener, const uint8_t port) final
+	virtual bool RegisterPacketListener(ILinkPacketListener* listener, const uint8_t port) final
 	{
 		if (listener != nullptr
 			&& (PacketListenersCount < MaxPacketListeners))

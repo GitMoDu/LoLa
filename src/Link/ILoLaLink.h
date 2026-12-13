@@ -14,7 +14,7 @@ public:
 	/// Notifies listener that link has been acquired/lost.
 	/// </summary>
 	/// <param name="hasLink">Same value as ILoLaLink::HasLink()</param>
-	virtual void OnLinkStateUpdated(const bool hasLink) {}
+	virtual void OnLinkStateUpdated(const bool hasLink) = 0;
 };
 
 class ILinkPacketListener
@@ -27,7 +27,7 @@ public:
 	/// <param name="payload">Pointer to payload array.</param>
 	/// <param name="payloadSize">Received payload size.</param>
 	/// <param name="port">Which registered port was the packet sent to.</param>
-	virtual void OnPacketReceived(const uint32_t timestamp, const uint8_t* payload, const uint8_t payloadSize, const uint8_t port) {}
+	virtual void OnPacketReceived(const uint32_t timestamp, const uint8_t* payload, const uint8_t payloadSize, const uint8_t port) = 0;
 };
 
 class ILoLaLink
@@ -37,24 +37,24 @@ public:
 	/// Start link. Wake up PHY.
 	/// </summary>
 	/// <returns></returns>
-	virtual const bool Start() { return false; }
+	virtual bool Start() = 0;
 
 	/// <summary>
 	/// Stop link. Disable PHY.
 	/// </summary>
 	/// <returns></returns>
-	virtual const bool Stop() { return false; }
+	virtual bool Stop() = 0;
 
 	/// <summary>
 	/// Do we currently have a Link?
 	/// </summary>
 	/// <returns></returns>
-	virtual const bool HasLink() { return false; }
+	virtual bool HasLink() const = 0;
 
 	/// <summary>
 	/// Get the current link status.
 	/// </summary>
-	virtual void GetLinkStatus(LoLaLinkStatus& linkStatus) { }
+	virtual void GetLinkStatus(LoLaLinkStatus& linkStatus) = 0;
 
 	/// <summary>
 	/// How long since the link started.
@@ -62,19 +62,19 @@ public:
 	/// Rolls over every ~71 minutes.
 	/// </summary>
 	/// <returns>Elapsed period in microseconds. Zero if link is not active.</returns>
-	virtual const uint32_t GetLinkElapsed() { return 0; }
+	virtual uint32_t GetLinkElapsed() = 0;
 
 	/// <summary>
 	/// How long since last send was completed.
 	/// </summary>
 	/// <returns>Elapsed period in microseconds.</returns>
-	virtual const uint32_t GetSendElapsed() { return 0; }
+	virtual uint32_t GetSendElapsed() = 0;
 
 	/// <summary>
 	/// How long should a Link Service wait before re-sending a possibly unreplied packet.
 	/// </summary>
 	/// <returns>Throttle period in microseconds.</returns>
-	virtual const uint32_t GetPacketThrottlePeriod() { return 0; }
+	virtual uint32_t GetPacketThrottlePeriod() const = 0;
 
 	/// <summary>
 	/// Can a Link time packet be sent now?
@@ -82,14 +82,14 @@ public:
 	/// </summary>
 	/// <param name="payloadSize"></param>
 	/// <returns>True if a Link time packet be sent now.</returns>
-	virtual const bool CanSendPacket(const uint8_t payloadSize) { return false; }
+	virtual bool CanSendPacket(const uint8_t payloadSize) = 0;
 
 	/// <summary>
 	/// Send packet through link using transceiver.
 	/// </summary>
 	/// <param name="payloadSize"></param>
 	/// <returns>True on successfull transmission.</returns>
-	virtual const bool SendPacket(const uint8_t* data, const uint8_t payloadSize) { return false; }
+	virtual bool SendPacket(const uint8_t* data, const uint8_t payloadSize) = 0;
 
 
 	/// <summary>
@@ -97,7 +97,7 @@ public:
 	/// </summary>
 	/// <param name="listener"></param>
 	/// <returns>True if success. False if no more slots are available.</returns>
-	virtual const bool RegisterLinkListener(ILinkListener* listener) { return false; }
+	virtual bool RegisterLinkListener(ILinkListener* listener) = 0;
 
 	/// <summary>
 	/// 
@@ -105,6 +105,6 @@ public:
 	/// <param name="listener"></param>
 	/// <param name="port">Port number to register [0;UINT8_MAX].</param>
 	/// <returns>True if success. False if no more slots are available or port is reserved.</returns>
-	virtual const bool RegisterPacketListener(ILinkPacketListener* listener, const uint8_t port) { return false; }
+	virtual bool RegisterPacketListener(ILinkPacketListener* listener, const uint8_t port) = 0;
 };
 #endif

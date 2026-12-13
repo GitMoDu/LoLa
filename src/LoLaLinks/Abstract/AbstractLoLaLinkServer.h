@@ -1,5 +1,3 @@
-// AbstractLoLaLinkServer.h
-
 #ifndef _ABSTRACT_LOLA_LINK_SERVER_
 #define _ABSTRACT_LOLA_LINK_SERVER_
 
@@ -54,7 +52,7 @@ protected:
 #endif
 
 protected:
-	const uint8_t GetClockQuality() final
+	uint8_t GetClockQuality() final
 	{
 		return ClockTracker.GetQuality();
 	}
@@ -66,8 +64,7 @@ protected:
 	/// </summary>
 	/// <param name="payloadSize"></param>
 	/// <returns>True when packet can be sent.</returns>
-	//const bool UnlinkedCanSendPacket(const uint8_t payloadSize)
-	const bool UnlinkedDuplexCanSend(const uint8_t payloadSize)
+	bool UnlinkedDuplexCanSend(const uint8_t payloadSize)
 	{
 		return LinkingDuplex.IsInRange(SyncClock.GetRollingMicros() + GetSendDuration(payloadSize), GetOnAirDuration(payloadSize));
 	}
@@ -334,7 +331,7 @@ protected:
 		TS::Task::enableDelayed(0);
 	}
 
-	const bool CheckForClockTuneUpdate() final
+	bool CheckForClockTuneUpdate() final
 	{
 		if (ClockTracker.HasReplyPending())
 		{

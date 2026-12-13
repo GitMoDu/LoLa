@@ -1,5 +1,3 @@
-// AbstractLoLaLinkPacket.h
-
 #ifndef _ABSTRACT_LOLA_LINK_PACKET_
 #define _ABSTRACT_LOLA_LINK_PACKET_
 
@@ -21,16 +19,11 @@ class AbstractLoLaLinkPacket : public virtual IChannelHop::IHopListener, public 
 private:
 	using BaseClass = AbstractLoLaReceiver;
 
-#if defined(F_CPU)
-	static constexpr uint32_t CPU_CLOCK = F_CPU;
-#elif defined(CLOCK_SPEED_HZ)
-	static constexpr uint32_t CPU_CLOCK = CLOCK_SPEED_HZ;
-#endif
-
 	/// <summary>
 	/// Faster MCUs need more rounds for an accurate calibration.
 	/// </summary>
-	static constexpr uint16_t CALIBRATION_ROUNDS = CPU_CLOCK / 1500000L;
+	const uint16_t CALIBRATION_ROUNDS = F_CPU / 50000L;
+	//static constexpr uint16_t CALIBRATION_ROUNDS = F_CPU / 50000L;
 
 protected:
 	/// <summary>
@@ -77,7 +70,7 @@ public:
 	}
 
 public:
-	virtual const bool Setup()
+	virtual bool Setup()
 	{
 		if (!BaseClass::Setup())
 		{
@@ -201,12 +194,12 @@ public:
 	/// IChannelHopper overrides.
 	/// </summary>
 public:
-	virtual void OnChannelHopTime() final
+	void OnChannelHopTime() final
 	{
 		PacketService.RefreshChannel();
 	}
 
-	virtual const bool HasLink() final
+	bool HasLink() const final
 	{
 		return LinkStage == LinkStageEnum::Linked;
 	}
@@ -215,12 +208,12 @@ public:
 	/// ILoLaLink overrides.
 	/// </summary>
 public:
-	const uint32_t GetPacketThrottlePeriod() final
+	uint32_t GetPacketThrottlePeriod() const final
 	{
 		return ((uint32_t)Duplex->GetPeriod()) - 1;
 	}
 
-	const bool CanSendPacket(const uint8_t payloadSize) final
+	bool CanSendPacket(const uint8_t payloadSize) final
 	{
 		if (LinkStage != LinkStageEnum::Linked)
 		{
@@ -400,7 +393,7 @@ private:
 	/// <summary>
 	/// Calibrate CPU dependent durations.
 	/// </summary>
-	const bool CalibrateSendDuration()
+	bool CalibrateSendDuration()
 	{
 #if defined(DEBUG_LOLA)
 		Serial.print(F("CPU @ "));

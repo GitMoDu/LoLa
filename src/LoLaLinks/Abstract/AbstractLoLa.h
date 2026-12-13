@@ -104,10 +104,11 @@ public:
 		, Registry(linkRegistry)
 		, Transceiver(transceiver)
 		, SyncClock(scheduler, cycles)
-	{}
+	{
+	}
 
 public:
-	virtual const bool Setup()
+	virtual bool Setup()
 	{
 		if (!BaseClass::Setup())
 		{
@@ -142,12 +143,12 @@ public:
 	}
 
 public:
-	const bool RegisterLinkListener(ILinkListener* listener) final
+	bool RegisterLinkListener(ILinkListener* listener) final
 	{
 		return Registry->RegisterLinkListener(listener);
 	}
 
-	const bool RegisterPacketListener(ILinkPacketListener* listener, const uint8_t port) final
+	bool RegisterPacketListener(ILinkPacketListener* listener, const uint8_t port) final
 	{
 		if (port <= LoLaLinkDefinition::MAX_DEFINITION_PORT)
 		{

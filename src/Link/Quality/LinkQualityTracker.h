@@ -66,7 +66,7 @@ public:
 	/// Time since a valid packet was received.
 	/// </summary>
 	/// <returns>Elapsed time in microseconds</returns>
-	const uint32_t GetElapsedSinceLastValidReceived()
+	uint32_t GetElapsedSinceLastValidReceived() const
 	{
 		return micros() - LastValidReceived;
 	}
@@ -88,7 +88,7 @@ public:
 	{
 		const uint32_t elapsedSinceLastValidReceived = GetElapsedSinceLastValidReceived();
 
-		if (elapsedSinceLastValidReceived > TimeoutPeriod)
+		if (elapsedSinceLastValidReceived >= TimeoutPeriod)
 		{
 			return 0;
 		}

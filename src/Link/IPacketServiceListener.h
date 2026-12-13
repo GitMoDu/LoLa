@@ -42,5 +42,11 @@ public:
 	/// </summary>
 	/// <param name="result"></param>
 	virtual void OnSendComplete(const SendResultEnum result) {}
+
+	/// <summary>
+	/// An unrecoverable error has occurred in the driver.
+	/// </summary>
+	/// <param name="errorCode"></param>
+	virtual void OnTransceiverError(const uint8_t errorCode) {}
 };
 #endif

@@ -18,7 +18,7 @@ namespace LinkDefinitions
 	/// ||SessionId|ServerPublicAddress||
 	/// </summary>
 	template<const uint8_t Header, const uint8_t ExtraSize>
-	struct PaeBroadcastDefinition : public TemplateHeaderDefinition<Header, LoLaLinkDefinition::SESSION_ID_SIZE + LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE + ExtraSize>
+	struct AmBroadcastDefinition : public TemplateHeaderDefinition<Header, LoLaLinkDefinition::SESSION_ID_SIZE + LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE + ExtraSize>
 	{
 		static constexpr uint8_t PAYLOAD_SESSION_ID_INDEX = HeaderDefinition::SUB_PAYLOAD_INDEX;
 		static constexpr uint8_t PAYLOAD_SERVER_ADDRESS_INDEX = PAYLOAD_SESSION_ID_INDEX + LoLaLinkDefinition::SESSION_ID_SIZE;
@@ -61,14 +61,14 @@ namespace LinkDefinitions
 		/// <summary>
 		/// ||SessionId|PublicAddress||
 		/// </summary>
-		using AmSessionAvailable = PaeBroadcastDefinition<AmSessionRequest::HEADER + 1, 0>;
+		using AmSessionAvailable = AmBroadcastDefinition<AmSessionRequest::HEADER + 1, 0>;
 
 		/// <summary>
 		/// ||SessionId|ServerPublicAddress|ClientPublicAddress||
 		/// </summary>
-		struct AmLinkingStartRequest : public PaeBroadcastDefinition<AmSessionAvailable::HEADER + 1, LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE>
+		struct AmLinkingStartRequest : AmBroadcastDefinition<AmSessionAvailable::HEADER + 1, LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE>
 		{
-			using BaseClass = PaeBroadcastDefinition<AmSessionAvailable::HEADER + 1, LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE>;
+			using BaseClass = AmBroadcastDefinition<AmSessionAvailable::HEADER + 1, LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE>;
 
 			static constexpr uint8_t PAYLOAD_CLIENT_ADDRESS_INDEX = BaseClass::PAYLOAD_SERVER_ADDRESS_INDEX + LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE;
 		};

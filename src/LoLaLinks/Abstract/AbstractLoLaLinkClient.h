@@ -66,7 +66,8 @@ public:
 		, LinkingDuplex(duplex->GetPeriod())
 		, ClockTracker(duplex->GetPeriod())
 		, ClockSyncer()
-	{}
+	{
+	}
 
 protected:
 #if defined(DEBUG_LOLA)
@@ -78,12 +79,12 @@ protected:
 #endif
 
 protected:
-	const uint8_t GetClockQuality() final
+	uint8_t GetClockQuality() final
 	{
 		return ClockTracker.GetQuality();
 	}
 
-	const bool CheckForClockTuneUpdate() final
+	bool CheckForClockTuneUpdate() final
 	{
 		if (ClockTracker.HasResultReady())
 		{
@@ -98,9 +99,13 @@ protected:
 
 #if defined(LOLA_DEBUG_LINK_CLOCK)
 			ClockTracker.DebugClockError();
-			Serial.print(F("\tTunePPM "));
-			Serial.println((int32_t)SyncClock.GetTune());
+			Serial.print('\t');
+			Serial.print((int32_t)SyncClock.GetTune());
 			Serial.println();
+
+			//Serial.print(F("\tTunePPM "));
+			//Serial.println((int32_t)SyncClock.GetTune());
+			//Serial.println();
 #endif
 			return true;
 		}
@@ -633,15 +638,15 @@ private:
 			OutPacket.Payload[Unlinked::LinkingTimedSwitchOverAck::PAYLOAD_REQUEST_ID_INDEX] = SyncSequence;
 			Session.GetPairingToken(&OutPacket.Payload[Unlinked::LinkingTimedSwitchOverAck::PAYLOAD_SESSION_TOKEN_INDEX]);
 
+			bool sent = false;
 			LOLA_RTOS_PAUSE();
-			if (PacketService.CanSendPacket())
-			{
-				if (SendPacket(OutPacket.Data, Unlinked::LinkingTimedSwitchOverAck::PAYLOAD_SIZE))
-				{
-					StateTransition.OnSent();
-				}
-			}
+			sent = PacketService.CanSendPacket()
+				&& SendPacket(OutPacket.Data, Unlinked::LinkingTimedSwitchOverAck::PAYLOAD_SIZE);
 			LOLA_RTOS_RESUME();
+			if (sent)
+			{
+				StateTransition.OnSent();
+			}
 		}
 		TS::Task::enableDelayed(0);
 	}
@@ -669,15 +674,15 @@ private:
 			OutPacket.SetHeader(Linking::LinkTimedSwitchOverAck::HEADER);
 			OutPacket.Payload[Linking::LinkTimedSwitchOverAck::PAYLOAD_REQUEST_ID_INDEX] = SyncSequence;
 
+			bool sent = false;
 			LOLA_RTOS_PAUSE();
-			if (PacketService.CanSendPacket())
-			{
-				if (SendPacket(OutPacket.Data, Linking::LinkTimedSwitchOverAck::PAYLOAD_SIZE))
-				{
-					StateTransition.OnSent();
-				}
-			}
+			sent = PacketService.CanSendPacket()
+				&& SendPacket(OutPacket.Data, Linking::LinkTimedSwitchOverAck::PAYLOAD_SIZE);
 			LOLA_RTOS_RESUME();
+			if (sent)
+			{
+				StateTransition.OnSent();
+			}
 		}
 	}
 
@@ -696,7 +701,7 @@ protected:
 	/// </summary>
 	/// <param name="payloadSize"></param>
 	/// <returns>True when packet can be sent.</returns>
-	const bool UnlinkedDuplexCanSend(const uint8_t payloadSize)
+	bool UnlinkedDuplexCanSend(const uint8_t payloadSize)
 	{
 		const uint32_t timestamp = SyncClock.GetRollingMonotonicMicros();
 

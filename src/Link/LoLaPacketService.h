@@ -66,7 +66,7 @@ public:
 		, Transceiver(transceiver)
 	{}
 
-	const bool Setup()
+	bool Setup()
 	{
 		if (RawInPacket != nullptr &&
 			RawOutPacket != nullptr &&
@@ -137,7 +137,7 @@ public:
 	}
 
 public:
-	const bool CanSendPacket() const
+	bool CanSendPacket() const
 	{
 		return State == StateEnum::Done && Transceiver->TxAvailable();
 	}
@@ -174,7 +174,7 @@ public:
 	/// <param name="callback"></param>
 	/// <param name="size"></param>
 	/// <returns></returns>
-	const bool Send(const uint8_t size, const uint8_t channel)
+	bool Send(const uint8_t size, const uint8_t channel)
 	{
 #ifdef TX_TEST_PIN
 		digitalWrite(TX_TEST_PIN, HIGH);
@@ -209,7 +209,7 @@ public:
 	/// <param name="size"></param>
 	/// <param name="channel"></param>
 	/// <returns></returns>
-	const bool MockSend(const uint8_t size, const uint8_t channel)
+	bool MockSend(const uint8_t size, const uint8_t channel)
 	{
 		// Mock internal "Tx".
 		if ((size > 0 && channel == 0) || (size >= 0))
@@ -237,7 +237,7 @@ public:
 	/// <param name="packetSize">[MIN_PACKET_SIZE;MAX_PACKET_TOTAL_SIZE]</param>
 	/// <param name="rssi">Normalized RX RSSI [0:255].</param>
 	/// <returns>True if packet was successfully consumed. False, try again later.</returns>
-	virtual const bool OnRx(const uint8_t* data, const uint32_t receiveTimestamp, const uint8_t packetSize, const uint8_t rssi) final
+	virtual bool OnRx(const uint8_t* data, const uint32_t receiveTimestamp, const uint8_t packetSize, const uint8_t rssi) final
 	{
 		if (PendingReceiveSize > 0)
 		{
@@ -273,6 +273,14 @@ public:
 			TS::Task::enable();
 			break;
 		}
+	}
+
+	virtual void OnTransceiverError(const uint8_t errorCode) final
+	{
+		PendingReceiveSize = 0;
+		State = StateEnum::Done;
+		TS::Task::disable();
+		ServiceListener->OnTransceiverError(errorCode);
 	}
 };
 #endif

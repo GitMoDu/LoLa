@@ -22,6 +22,8 @@ private:
 	LinkRegistry<MaxPacketReceiveListeners, MaxLinkListeners> RegistryInstance{};
 
 public:
+	using BaseClass::Setup;
+
 	LoLaAddressMatchLinkClient(TS::Scheduler& scheduler,
 		ILoLaTransceiver* transceiver,
 		ICycles* cycles,
@@ -31,7 +33,7 @@ public:
 		: BaseClass(scheduler, &RegistryInstance, transceiver, cycles, entropy, duplex, hop)
 	{}
 
-	const bool Setup(const uint8_t localAddress[LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE],
+	bool Setup(const uint8_t localAddress[LoLaLinkDefinition::PUBLIC_ADDRESS_SIZE],
 		const uint8_t accessPassword[LoLaLinkDefinition::ACCESS_CONTROL_PASSWORD_SIZE],
 		const uint8_t secretKey[LoLaLinkDefinition::SECRET_KEY_SIZE])
 	{
