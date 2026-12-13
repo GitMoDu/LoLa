@@ -74,7 +74,7 @@ namespace nRF24Support
 		bool TxFail = false;
 		bool RxReady = false;
 
-		const bool Pending()
+		bool Pending() const
 		{
 			return TxOk || TxFail || RxReady;
 		}

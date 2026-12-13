@@ -23,7 +23,7 @@
 /// </summary>
 class EspNowTransceiver final
 	: public virtual ILoLaTransceiver
-	, private TS::Task
+	, public TS::Task
 {
 private:
 	static constexpr uint16_t TRANSCEIVER_ID = 0x3403;
@@ -129,14 +129,14 @@ public:
 
 public:
 	// ILoLaTransceiver overrides.
-	virtual const bool SetupListener(ILoLaTransceiverListener* listener) final
+	virtual bool SetupListener(ILoLaTransceiverListener* listener) final
 	{
 		Listener = listener;
 
 		return Listener != nullptr && LoLaPacketDefinition::MAX_PACKET_TOTAL_SIZE <= ESP_NOW_MAX_DATA_LEN;
 	}
 
-	virtual const bool Start() final
+	virtual bool Start() final
 	{
 		if (Listener != nullptr
 			&& RxInterrupt != nullptr
@@ -195,7 +195,7 @@ public:
 		return false;
 	}
 
-	virtual const bool Stop() final
+	virtual bool Stop() final
 	{
 		deletePeer();
 		WiFi.disconnect();
@@ -205,12 +205,12 @@ public:
 		return true;
 	}
 
-	virtual const bool TxAvailable() final
+	virtual bool TxAvailable() final
 	{
 		return !TxPending;
 	}
 
-	virtual const uint32_t GetTransceiverCode() final
+	virtual uint32_t GetTransceiverCode() final
 	{
 		return (uint32_t)TRANSCEIVER_ID
 			| (((uint32_t)(PhyRate)
@@ -225,7 +225,7 @@ public:
 	/// <param name="data"></param>
 	/// <param name="length"></param>
 	/// <returns>True if transmission was successful.</returns> 
-	virtual const bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel)
+	virtual bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel)
 	{
 		if (TxAvailable())
 		{
@@ -278,12 +278,12 @@ public:
 		TS::Task::enable();
 	}
 
-	virtual const uint16_t GetTimeToAir(const uint8_t packetSize) final
+	virtual uint16_t GetTimeToAir(const uint8_t packetSize) final
 	{
 		return 1;
 	}
 
-	virtual const uint16_t GetDurationInAir(const uint8_t packetSize) final
+	virtual uint16_t GetDurationInAir(const uint8_t packetSize) final
 	{
 		return 2000;
 	}
@@ -316,7 +316,7 @@ private:
 
 	// Check if the slave is already paired with the master.
 	// If not, pair the slave with master
-	const bool manageSlave() {
+	bool manageSlave() {
 		deletePeer();
 
 		Serial.print("Slave Status: ");

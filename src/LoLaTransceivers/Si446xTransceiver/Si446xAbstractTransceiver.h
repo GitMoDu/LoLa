@@ -22,12 +22,12 @@ template<typename RadioConfig,
 	const uint8_t pinSDN,
 	const uint8_t pinInterrupt>
 class Si446xAbstractTransceiver
-	: public Si446xRadioDriver<
+	:  public virtual ILoLaTransceiver
+	, public Si446xRadioDriver<
 	LoLaPacketDefinition::MAX_PACKET_TOTAL_SIZE,
 	pinCS,
 	pinSDN,
 	pinInterrupt>
-	, public virtual ILoLaTransceiver
 {
 private:
 	using BaseClass = Si446xRadioDriver<LoLaPacketDefinition::MAX_PACKET_TOTAL_SIZE, pinCS, pinSDN, pinInterrupt>;
@@ -123,14 +123,14 @@ protected:
 
 public:
 	// ILoLaTransceiver overrides.
-	virtual const bool SetupListener(ILoLaTransceiverListener* listener) final
+	virtual bool SetupListener(ILoLaTransceiverListener* listener) final
 	{
 		Listener = listener;
 
 		return Listener != nullptr && Setup();
 	}
 
-	virtual const bool Start() final
+	virtual bool Start() final
 	{
 		if (Listener == nullptr)
 		{
@@ -146,19 +146,19 @@ public:
 		return true;
 	}
 
-	virtual const bool Stop() final
+	virtual bool Stop() final
 	{
 		BaseClass::RadioStop();
 
 		return true;
 	}
 
-	virtual const bool TxAvailable() final
+	virtual bool TxAvailable() final
 	{
 		return BaseClass::RadioTxAvailable(100);
 	}
 
-	virtual const uint32_t GetTransceiverCode() final
+	virtual uint32_t GetTransceiverCode() final
 	{
 		return (uint32_t)RadioConfig::TRANSCEIVER_ID << 16
 			| (uint32_t)RadioConfig::ChannelCount << 8
@@ -166,7 +166,14 @@ public:
 			| (uint32_t)(RadioConfig::BaseFrequency / 10000000);
 	}
 
-	virtual const bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) final
+	virtual bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) final
+	{
+		CurrentChannel = GetRawChannel(channel);
+
+		return BaseClass::RadioTx(data, packetSize, CurrentChannel);
+	}
+
+	void MockTx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel)
 	{
 		CurrentChannel = GetRawChannel(channel);
 
@@ -180,7 +187,7 @@ public:
 		BaseClass::RadioRx(CurrentChannel);
 	}
 
-	virtual const uint16_t GetTimeToAir(const uint8_t packetSize) final
+	virtual uint16_t GetTimeToAir(const uint8_t packetSize) final
 	{
 		if (packetSize >= LoLaPacketDefinition::MIN_PACKET_SIZE)
 		{
@@ -194,7 +201,7 @@ public:
 		}
 	}
 
-	virtual const uint16_t GetDurationInAir(const uint8_t packetSize) final
+	virtual uint16_t GetDurationInAir(const uint8_t packetSize) final
 	{
 		return (RadioConfig::TTRX_SHORT - TxDurationBase) + ((((uint32_t)(packetSize - LoLaPacketDefinition::MIN_PACKET_SIZE)) * ((RadioConfig::TTRX_LONG - RadioConfig::TTRX_SHORT) - TxDurationRange)) / (LoLaPacketDefinition::MAX_PACKET_TOTAL_SIZE - LoLaPacketDefinition::MIN_PACKET_SIZE));
 	}
@@ -210,7 +217,7 @@ public:
 	}
 
 private:
-	const bool Setup()
+	bool Setup()
 	{
 		const uint8_t* configuration = nullptr;
 		size_t configurationSize = 0;
@@ -248,7 +255,7 @@ private:
 		return true;
 	}
 
-	const bool Calibrate(const uint32_t timeout)
+	bool Calibrate(const uint32_t timeout)
 	{
 		uint32_t sum = 0;
 
@@ -294,10 +301,16 @@ private:
 		TxDurationBase = txShort;
 		TxDurationRange = txLong - txShort;
 
+		Serial.println(F("Calibrated"));
+		Serial.print(F("\tShort: "));
+		Serial.println(txShort);
+		Serial.print(F("\tLong: "));
+		Serial.println(txLong);
+
 		return true;
 	}
 
-	const bool MeasureTx(uint16_t& txDuration, const uint32_t timeout, const uint8_t testSize)
+	bool MeasureTx(uint16_t& txDuration, const uint32_t timeout, const uint8_t testSize)
 	{
 		uint8_t data[LoLaPacketDefinition::MAX_PACKET_TOTAL_SIZE]{};
 		uint32_t start = 0;

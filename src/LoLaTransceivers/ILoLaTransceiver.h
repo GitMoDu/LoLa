@@ -1,5 +1,3 @@
-// ILoLaTransceiver.h
-
 #ifndef _I_LOLA_TRANSCEIVER_h
 #define _I_LOLA_TRANSCEIVER_h
 
@@ -16,54 +14,57 @@ public:
 	/// <param name="packetSize">[MIN_PACKET_SIZE;MAX_PACKET_TOTAL_SIZE]</param>
 	/// <param name="rssi">Normalized RX RSSI [0;255].</param>
 	/// <returns>True if packet was successfully consumed. False, try again later.</returns>
-	virtual const bool OnRx(const uint8_t* data, const uint32_t timestamp, const uint8_t packetSize, const uint8_t rssi) { return false; }
+	virtual bool OnRx(const uint8_t* data, const uint32_t timestamp, const uint8_t packetSize, const uint8_t rssi) { return false; }
 
 	/// <summary>
 	/// Transceiver has finished transmitting a packet.
 	/// </summary>
 	virtual void OnTx() {}
+
+	virtual void OnTransceiverError(const uint8_t errorCode) {}
+	virtual void OnTransceiverFail(const uint8_t failCode) {}
 };
 
-class ILoLaTransceiver
+
+struct ILoLaTransceiver
 {
-public:
 	/// <summary>
 	/// Maps the abstract channel to the limited physical channels.
 	/// </summary>
 	/// <typeparam name="ChannelCount">[1;255]</typeparam>
 	/// <param name="abstractChannel">[0;UINT8_MAX</param>
 	/// <returns>Index of real channel to use.</returns>
-	template<const uint8_t ChannelCount>
+	template<uint8_t ChannelCount>
 	static constexpr uint8_t GetRealChannel(const uint8_t abstractChannel)
 	{
 		return ((uint16_t)abstractChannel * (ChannelCount - 1)) / UINT8_MAX;
 	}
 
-public:
+
 	/// <summary>
 	/// Set up the transceiver listener that will handle all packet events.
 	/// </summary>
 	/// <param name="listener"></param>
 	/// <returns>True on success.</returns>
-	virtual const bool SetupListener(ILoLaTransceiverListener* listener) { return false; }
+	virtual bool SetupListener(ILoLaTransceiverListener* listener) = 0;
 
 	/// <summary>
 	/// Boot up the device and start in working mode.
 	/// </summary>
 	/// <returns>True on success.</returns>
-	virtual const bool Start() { return false; }
+	virtual bool Start() = 0;
 
 	/// <summary>
 	/// Stop the device and turn off power if possible.
 	/// </summary>
 	/// <returns>True if transceiver was running.</returns>
-	virtual const bool Stop() { return false; }
+	virtual bool Stop() = 0;
 
 	/// <summary>
 	/// Inform the caller if the transceiver can currently perform a Tx.
 	/// </summary>
 	/// <returns>True if yes.</returns>
-	virtual const bool TxAvailable() { return false; }
+	virtual bool TxAvailable() = 0;
 
 	/// <summary>
 	/// Tx/Transmit a packet at the indicated channel.
@@ -73,7 +74,7 @@ public:
 	/// <param name="packetSize">Packet size.</param>
 	/// <param name="channel">Normalized channel [0:255].</param>
 	/// <returns>True if success.</returns>
-	virtual const bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) { return false; }
+	virtual bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) = 0;
 
 	/// <summary>
 	/// Set to RX mode on the indicated channel.
@@ -84,16 +85,16 @@ public:
 	///  otherwise set new channel in RX mode.
 	/// </summary>
 	/// <param name="channel">Abstract channel [0:255].</param>
-	virtual void Rx(const uint8_t channel) { }
+	virtual void Rx(const uint8_t channel) = 0;
 
 	/// <summary>
 	/// How long transmiting will take from Tx request to start In-Air.
-	/// This includes memory copies and SPI transactions and pre-ambles,
-	///	 but does not include medium delay (ex: lightspeed). 
+	/// This includes memory copies and SPI transactions,
+	///	 but does not include framing medium delay (ex: lightspeed).
 	/// </summary>
 	/// <param name="packetSize"></param>
 	/// <returns>Duration In microseconds.</returns>
-	virtual const uint16_t GetTimeToAir(const uint8_t packetSize) { return 0; }
+	virtual uint16_t GetTimeToAir(const uint8_t packetSize) = 0;
 
 	/// <summary>
 	/// How long transmitting will take from start to end of In-Air.
@@ -101,7 +102,7 @@ public:
 	/// </summary>
 	/// <param name="packetSize"></param>
 	/// <returns>Duration In microseconds.</returns>
-	virtual const uint16_t GetDurationInAir(const uint8_t packetSize) { return 0; }
+	virtual uint16_t GetDurationInAir(const uint8_t packetSize) = 0;
 
 	/// <summary>
 	///	Unique id for Transceiver type.
@@ -114,20 +115,28 @@ public:
 	/// - CRC.
 	/// </summary>
 	/// <returns>32 Bit unique id.</returns>
-	virtual const uint32_t GetTransceiverCode() { return 0; }
+	virtual uint32_t GetTransceiverCode() = 0;
 
 	/// <summary>
 	/// Optional interface used for debug/display purposes only.
 	/// Not required for operation.
 	/// </summary>
 	/// <returns>How many channels does the transceiver support.</returns>
-	virtual const uint8_t GetChannelCount() { return 0; }
+	virtual uint8_t GetChannelCount() = 0;
 
 	/// <summary>
 	/// Optional interface used for debug/display purposes only.
 	/// Not required for operation.
 	/// </summary>
 	/// <returns></returns>
-	virtual const uint8_t GetCurrentChannel() { return 0; }
+	virtual uint8_t GetCurrentChannel() = 0;
+
+	/// <summary>
+	/// Locks half-duplex transceivers into Tx mode,
+	/// ignoring Rx and other events in the transceiver to ensure
+	/// no interruptions and a consistent time-to-air.
+	/// </summary>
+	/// <param name="channel"></param>
+	virtual void PrepareForTx(const uint8_t channel) {}
 };
 #endif

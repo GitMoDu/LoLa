@@ -68,7 +68,7 @@ public:
 		RxInterrupt = rxInterrupt;
 	}
 
-	const bool Start()
+	bool Start()
 	{
 		if (Buffer != nullptr
 			&& RxInterrupt != nullptr)

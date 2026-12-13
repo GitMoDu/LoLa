@@ -37,7 +37,7 @@ template<
 	const rf24_datarate_e DataRate = RF24_1MBPS>
 class nRF24Transceiver final
 	: public virtual ILoLaTransceiver
-	, private TS::Task
+	, public TS::Task
 {
 private:
 	static constexpr uint32_t EVENT_TIMEOUT_MILLIS = 10;
@@ -118,7 +118,7 @@ public:	// ILoLaTransceiver overrides.
 	/// </summary>
 	/// <param name="listener"></param>
 	/// <returns>True on success.</returns>
-	virtual const bool SetupListener(ILoLaTransceiverListener* listener) final
+	virtual bool SetupListener(ILoLaTransceiverListener* listener) final
 	{
 		Listener = listener;
 
@@ -129,7 +129,7 @@ public:	// ILoLaTransceiver overrides.
 	/// Boot up the device and start in working mode.
 	/// </summary>
 	/// <returns>True on success.</returns>
-	virtual const bool Start() final
+	virtual bool Start() final
 	{
 		pinMode(pinInterrupt, INPUT);
 		pinMode(pinCE, INPUT);
@@ -143,25 +143,6 @@ public:	// ILoLaTransceiver overrides.
 			pinMode(pinCE, OUTPUT);
 			pinMode(pinCS, OUTPUT);
 
-#if defined(ARDUINO_ARCH_ESP32)
-			if (pinCS != UINT8_MAX
-				&& pinCLK != UINT8_MAX
-				&& pinMOSI != UINT8_MAX
-				&& pinMISO != UINT8_MAX)
-			{
-				SpiInstance.begin((int8_t)pinCLK, (int8_t)pinMISO, (int8_t)pinMOSI, (int8_t)pinCS);
-			}
-			else if (pinCS != UINT8_MAX && pinCLK != UINT8_MAX)
-			{
-				SpiInstance.begin((int8_t)pinCLK, (int8_t)-1, (int8_t)-1, (int8_t)pinCS);
-			}
-			else if (pinCS != UINT8_MAX)
-			{
-				SpiInstance.begin((int8_t)-1, (int8_t)-1, (int8_t)-1, (int8_t)pinCS);
-			}
-#else
-			SpiInstance.begin();
-#endif
 
 			// Radio driver handles CePin and CsPin setup.
 			if (!Radio.begin(&SpiInstance))
@@ -176,7 +157,7 @@ public:	// ILoLaTransceiver overrides.
 			if (!Radio.isChipConnected())
 			{
 #if defined(DEBUG_LOLA)
-				Serial.println("No chip found_2.");
+				Serial.println("No chip found.");
 #endif
 				return false;
 			}
@@ -249,7 +230,7 @@ public:	// ILoLaTransceiver overrides.
 	/// Stop the device and turn off power if possible.
 	/// </summary>
 	/// <returns>True if transceiver was running.</returns>
-	virtual const bool Stop() final
+	virtual bool Stop() final
 	{
 		Radio.stopListening();
 		Radio.closeReadingPipe(nRF24Support::AddressPipe);
@@ -402,14 +383,14 @@ public:
 	/// Inform the caller if the transceiver can currently perform a Tx.
 	/// </summary>
 	/// <returns></returns>
-	virtual const bool TxAvailable() final
+	virtual bool TxAvailable() final
 	{
 		if (TxPending || Event.Pending || HopPending || PacketEvent.Pending())
 		{
 			return false;
 		}
 
-		// Check radio status for incoming Rx.Tx outgoing not required as TxPending already tracks it.
+		// Check radio status for incoming Rx. Tx outgoing not required as TxPending already tracks it.
 		return TxAvailableNow();
 	}
 
@@ -422,11 +403,10 @@ public:
 	/// <param name="packetSize">Packet size.</param>
 	/// <param name="channel">Normalized channel [0:255].</param>
 	/// <returns>True if success.</returns>
-	virtual const bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel)
+	virtual bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) final
 	{
 		if (TxAvailableNow())
 		{
-			//TODO: Lock SPI comms until Tx end.
 			Radio.stopListening();
 			Radio.setChannel(GetRawChannel(channel));
 
@@ -468,7 +448,7 @@ public:
 		}
 	}
 
-	virtual const uint32_t GetTransceiverCode() final
+	virtual uint32_t GetTransceiverCode() final
 	{
 		uint8_t dataRateCode = 0;
 		switch (DataRate)
@@ -489,12 +469,12 @@ public:
 			| (uint32_t)nRF24Support::ChannelCount << 24;
 	}
 
-	virtual const uint16_t GetTimeToAir(const uint8_t packetSize) final
+	virtual uint16_t GetTimeToAir(const uint8_t packetSize) final
 	{
 		return GetTxDelay(packetSize);
 	}
 
-	virtual const uint16_t GetDurationInAir(const uint8_t packetSize) final
+	virtual uint16_t GetDurationInAir(const uint8_t packetSize) final
 	{
 		return GetRxDelay(packetSize);
 	}
@@ -504,7 +484,7 @@ private:
 	/// No pending Rx data, best guarantee that the nRF hasn't started a Rx.
 	/// </summary>
 	/// <returns>True if can Tx now.</returns>
-	const bool TxAvailableNow()
+	bool TxAvailableNow()
 	{
 		return Radio.isFifo(false, true) && !Radio.testCarrier();
 	}
@@ -553,7 +533,7 @@ private:
 	/// Uses history of the latest 3 packets' RSSI to get more precision.
 	/// </summary>
 	/// <returns>Abstract RSSI [0;255].</returns>
-	const uint8_t GetRxRssi()
+	uint8_t GetRxRssi() const
 	{
 		// Check latest position first.
 		uint8_t rssi = 0;

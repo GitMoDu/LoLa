@@ -27,7 +27,7 @@
 template<typename SerialType,
 	const uint8_t RxInterruptPin,
 	const uint32_t BaudRate = 115200>
-class UartTransceiver final : public virtual ILoLaTransceiver, public virtual IUartListener, private TS::Task
+class UartTransceiver final : public virtual ILoLaTransceiver, public virtual IUartListener, public TS::Task
 {
 private:
 	static constexpr uint16_t TRANSCEIVER_ID = 0xC0B5;
@@ -179,14 +179,14 @@ public:
 	}
 
 public:// ILoLaTransceiver overrides.
-	virtual const bool SetupListener(ILoLaTransceiverListener* listener) final
+	virtual bool SetupListener(ILoLaTransceiverListener* listener) final
 	{
 		Listener = listener;
 
 		return Listener != nullptr && Calibrate();
 	}
 
-	virtual const bool Start() final
+	virtual bool Start() final
 	{
 		if (Listener != nullptr
 			&& BaudRate >= MIN_BAUD_RATE)
@@ -213,7 +213,7 @@ public:// ILoLaTransceiver overrides.
 		return false;
 	}
 
-	virtual const bool Stop() final
+	virtual bool Stop() final
 	{
 		Receiver.Stop();
 		TxState = TxStateEnum::Disabled;
@@ -227,7 +227,7 @@ public:// ILoLaTransceiver overrides.
 	/// Tx limited by pause after last Tx ended.
 	/// </summary>
 	/// <returns></returns>
-	virtual const bool TxAvailable() final
+	virtual bool TxAvailable() final
 	{
 		return TxState == TxStateEnum::Ready;
 	}
@@ -239,7 +239,7 @@ public:// ILoLaTransceiver overrides.
 	/// <param name="packetSize"></param>
 	/// <param name="channel"></param>
 	/// <returns></returns>
-	virtual const bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) final
+	virtual bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) final
 	{
 		if (TxState == TxStateEnum::Ready)
 		{
@@ -317,7 +317,7 @@ public:// ILoLaTransceiver overrides.
 	}
 
 private:
-	const bool Calibrate()
+	bool Calibrate()
 	{
 		uint32_t start, end, duration;
 		volatile uint8_t benchIndex = 0;
@@ -407,7 +407,7 @@ private:
 
 #if defined(DEBUG_LOLA)
 private:
-	const bool UnitTest()
+	bool UnitTest()
 	{
 		uint8_t cobsBuffer[MAX_COBS_SIZE]{};
 

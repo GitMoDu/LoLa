@@ -6,7 +6,9 @@
 /// Available Transceiver Drivers
 #include "LoLaTransceivers/VirtualTransceiver/VirtualTransceiver.h"
 #include "LoLaTransceivers/UartTransceiver/UartTransceiver.h"
+#if !defined(ARDUINO_ARCH_RP2040)
 #include "LoLaTransceivers/nRF24Transceiver/nRF24Transceiver.h"
+#endif
 #include "LoLaTransceivers/Si446xTransceiver/Si446xTransceiver.h"
 //#include "LoLaTransceivers\Sx12Transceiver\Sx12Transceiver.h"
 #if defined(ARDUINO_ARCH_ESP8266)

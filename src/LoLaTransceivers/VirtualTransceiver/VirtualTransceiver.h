@@ -18,12 +18,12 @@
 /// <typeparam name="OnwerName">Indentifier for debug logging.</typeparam>
 /// <typeparam name="LogChannelHop">Enables current channel logging, when DEBUG_LOLA is defined.</typeparam>
 template<typename Config,
-	const char OnwerName,
-	const bool LogChannelHop = false>
+	char OnwerName,
+	bool LogChannelHop = false>
 class VirtualTransceiver final
-	: private TS::Task
-	, public virtual IVirtualTransceiver
+	: public virtual IVirtualTransceiver
 	, public virtual ILoLaTransceiver
+	, public TS::Task
 {
 private:
 	static constexpr uint32_t TRANSCEIVER_ID = 0x00FFFFFF;
@@ -37,7 +37,7 @@ private:
 		uint32_t StartTimestamp = 0;
 		bool UpdatePending = false;
 
-		const bool HasPending()
+		bool HasPending() const
 		{
 			return UpdatePending;
 		}
@@ -64,7 +64,7 @@ private:
 		uint32_t StartTimestamp = 0;
 		uint8_t Size = 0;
 
-		const bool HasPending()
+		bool HasPending() const
 		{
 			return Size > 0;
 		}
@@ -260,14 +260,14 @@ public:
 	}
 
 public:
-	const bool SetupListener(ILoLaTransceiverListener* listener) final
+	bool SetupListener(ILoLaTransceiverListener* listener) final
 	{
 		Listener = listener;
 
 		return Listener != nullptr;
 	}
 
-	const bool Start() final
+	bool Start() final
 	{
 		Incoming.Clear();
 		OutGoing.Clear();
@@ -282,12 +282,12 @@ public:
 		return true;
 	}
 
-	const uint32_t GetTransceiverCode() final
+	uint32_t GetTransceiverCode() final
 	{
 		return TRANSCEIVER_ID | ((uint32_t)Config::ChannelCount << 24);
 	}
 
-	const bool Stop() final
+	bool Stop() final
 	{
 		DriverEnabled = false;
 
@@ -296,7 +296,7 @@ public:
 		return true;
 	}
 
-	const bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) final
+	bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) final
 	{
 		const uint32_t timestamp = micros();
 
@@ -366,27 +366,27 @@ public:
 		TS::Task::enable();
 	}
 
-	const uint16_t GetTimeToAir(const uint8_t packetSize) final
+	uint16_t GetTimeToAir(const uint8_t packetSize) final
 	{
 		return Config::TxBaseMicros + (((uint32_t)Config::TxByteNanos * packetSize) / 1000);
 	}
 
-	const uint16_t GetDurationInAir(const uint8_t packetSize) final
+	uint16_t GetDurationInAir(const uint8_t packetSize) final
 	{
 		return Config::AirBaseMicros + (((uint32_t)Config::AirByteNanos * packetSize) / 1000);
 	}
 
-	const bool TxAvailable() final
+	bool TxAvailable() final
 	{
 		return DriverEnabled && !OutGoing.HasPending() && !Incoming.HasPending() && (micros() - LastOut >= PAUSE_AFTER_TX_MICROS);
 	}
 
-	const uint8_t GetChannelCount() final
+	uint8_t GetChannelCount() final
 	{
 		return Config::ChannelCount;
 	}
 
-	const uint8_t GetCurrentChannel() final
+	uint8_t GetCurrentChannel() final
 	{
 		return CurrentChannel;
 	}
@@ -505,7 +505,7 @@ private:
 	}
 #endif
 
-	const bool RollDice(const uint8_t chance)
+	bool RollDice(const uint8_t chance) const
 	{
 		return random(200) <= (long)chance;
 	}

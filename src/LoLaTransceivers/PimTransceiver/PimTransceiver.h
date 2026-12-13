@@ -58,28 +58,28 @@ public:
 	}
 
 	// ILoLaPacketDriver overrides.
-	virtual const bool SetupListener(ILoLaTransceiverListener* listener) final
+	virtual bool SetupListener(ILoLaTransceiverListener* listener) final
 	{
 		Listener = listener;
 
 		return Listener != nullptr;
 	}
 
-	virtual const bool Start() final
+	virtual bool Start() final
 	{
 		BaseClass::Start();
 
 		return false;
 	}
 
-	virtual const bool Stop() final
+	virtual bool Stop() final
 	{
 		BaseClass::Stop();
 
 		return false;
 	}
 
-	virtual const bool TxAvailable() final
+	virtual bool TxAvailable() final
 	{
 		// Make sure we wait at least a bit over a pre amble before sending again.
 		return CanSend();
@@ -90,26 +90,26 @@ public:
 
 	}
 
-	virtual const uint32_t GetTransceiverCode()
+	virtual uint32_t GetTransceiverCode()
 	{
 		return (uint32_t)TRANSCEIVER_ID
 			//+ (uint32_t)baudRateCode << 16 //TODO:
 			| (uint32_t)IdCode << 24;
 	}
 
-	virtual const bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) final
+	virtual bool Tx(const uint8_t* data, const uint8_t packetSize, const uint8_t channel) final
 	{
 		// Packet copied, freeing the output buffer.
 		return SendPacket(data, packetSize);
 	}
 
-	virtual const uint8_t GetLastRssiIndicator() final
+	virtual uint8_t GetLastRssiIndicator() final
 	{
 		// As far as the PIM driver goes, all reception is perfect reception.
 		return UINT8_MAX;
 	}
 
-	virtual const uint32_t GetTransmitDurationMicros(const uint8_t packetSize) final
+	virtual uint32_t GetTransmitDurationMicros(const uint8_t packetSize) final
 	{
 		// According to PIM specs, around ~500us per byte.
 		return ((uint32_t)500) * packetSize;
