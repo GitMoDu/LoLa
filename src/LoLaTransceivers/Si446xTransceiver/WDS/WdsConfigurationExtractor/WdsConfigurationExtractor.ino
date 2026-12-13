@@ -70,7 +70,6 @@ const size_t PrintArrayItem(const uint8_t* itemArray, const bool isLastItem = fa
 	const size_t size = itemArray[0];
 
 	Serial.print('\t');
-	Serial.print('\t');
 	PrintHex(size);
 	if (size > 0)
 	{
