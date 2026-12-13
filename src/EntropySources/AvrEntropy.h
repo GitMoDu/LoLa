@@ -18,7 +18,7 @@ public:
 		: Abstract1BitEntropy()
 	{}
 
-	virtual const uint8_t* GetUniqueId(uint8_t& idSize) final
+	const uint8_t* GetUniqueId(uint8_t& idSize) final
 	{
 
 		idSize = 0;
@@ -26,14 +26,14 @@ public:
 	}
 
 protected:
-	virtual void OpenEntropy() final
+	void OpenEntropy() final
 	{
 		// Set the internal reference and mux.
 		ADMUX = (_BV(REFS1) | _BV(REFS0) | _BV(MUX3));
 		ADCSRA |= _BV(ADEN);  // enable the ADC
 	}
 
-	virtual void CloseEntropy() final
+	void CloseEntropy() final
 	{
 	}
 
@@ -41,7 +41,7 @@ protected:
 	/// The ADC's least significant bit is the source of entropy.
 	/// </summary>
 	/// <returns>1 bit of entropy.</returns>
-	virtual bool Get1BitEntropy() final
+	bool Get1BitEntropy() final
 	{
 		ADCSRA |= _BV(ADSC);  // Start the ADC
 

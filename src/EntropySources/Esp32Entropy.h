@@ -7,7 +7,7 @@
 #include <esp_mac.h>
 #include <esp_random.h>
 
-class Esp32Entropy final : public virtual IEntropy
+class Esp32Entropy final : public IEntropy
 {
 private:
 	static constexpr uint8_t MAC_LENGTH = 6;
@@ -27,7 +27,7 @@ public:
 		return PseudoMac;
 	}
 
-	const uint32_t GetNoise() final
+	uint32_t GetNoise() final
 	{
 		return esp_random();
 	}

@@ -16,14 +16,14 @@ public:
 		return nullptr;
 	}
 
-	virtual const uint32_t GetNoise() { return 0; }
+	virtual uint32_t GetNoise() { return 0; }
 };
 
 /// <summary>
 /// Abstract 1 bit entropy extractor.
 /// Provides separate setup and teardown for entropy source.
 /// </summary>
-class Abstract1BitEntropy : public virtual IEntropy
+class Abstract1BitEntropy : public IEntropy
 {
 private:
 	static constexpr uint8_t BITS_IN_NOISE = sizeof(uint32_t) * 8;
@@ -39,11 +39,10 @@ public:
 	{}
 
 	/// <summary>
-	/// The ADCs least significant bit is the source of entropy.
-	/// Using a XOR'd pair of 1 bit measures moves existing bias closer to ~50%.
+	/// Using a XOR'd pair of 1 bit measures moves any existing bias closer to ~50%.
 	/// </summary>
 	/// <returns>32 bits of entropy.</returns>
-	virtual const uint32_t GetNoise() final
+	uint32_t GetNoise() final
 	{
 		OpenEntropy();
 
@@ -54,23 +53,6 @@ public:
 		}
 
 		CloseEntropy();
-
-#if defined(DEBUG_ENTROPY_SOURCE)
-		Serial.print(F("Noise\t|"));
-		for (size_t i = 0; i < sizeof(uint32_t); i++)
-		{
-			if (((uint8_t*)&noise)[i] < 0x10)
-			{
-				Serial.print(0);
-			}
-			Serial.print(((uint8_t*)&noise)[i], HEX);
-			Serial.print('|');
-		}
-		Serial.print(F("(0b"));
-		Serial.print(noise, BIN);
-		Serial.println(')');
-#endif
-
 		return noise;
 	}
 };

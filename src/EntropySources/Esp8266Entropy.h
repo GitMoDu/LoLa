@@ -7,7 +7,7 @@
 #include <wl_definitions.h>
 #include <esp8266_peri.h>
 
-class Esp8266Entropy final : public virtual IEntropy
+class Esp8266Entropy final : public IEntropy
 {
 private:
 	static constexpr uint8_t MAC_LENGTH = WL_MAC_ADDR_LENGTH;
@@ -20,14 +20,14 @@ public:
 		FillPseudoMac();
 	}
 
-	virtual const uint8_t* GetUniqueId(uint8_t& idSize) final
+	const uint8_t* GetUniqueId(uint8_t& idSize) final
 	{
 		idSize = MAC_LENGTH;
 
 		return PseudoMac;
 	}
 
-	virtual const uint32_t GetNoise() final
+	uint32_t GetNoise() final
 	{
 		return RANDOM_REG32;
 	}
